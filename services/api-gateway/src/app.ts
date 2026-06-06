@@ -34,20 +34,47 @@ const swaggerOptions = {
     },
     servers: [
       { url: 'http://localhost:8080/api/v1' }
-    ]
+    ],
+    components: {
+      securitySchemes: {
+        bearerAuth: {
+          type: 'http',
+          scheme: 'bearer',
+          bearerFormat: 'JWT'
+        }
+      }
+    }
   },
-  apis: ['./src/**/*.ts']
+  apis: ['./src/**/*.ts', './src/docs/openapi.paths.ts']
 };
 
 const specs = swaggerJsdoc(swaggerOptions);
 app.use('/docs', swaggerUi.serve, swaggerUi.setup(specs));
 
-// Health check
+/**
+ * @swagger
+ * /health:
+ *   get:
+ *     summary: API Gateway health check
+ *     tags: [Gateway]
+ *     responses:
+ *       200:
+ *         description: Gateway is healthy
+ */
 app.get('/health', (_req: Request, res: Response) => {
   res.status(200).json(ApiResponse.success({ status: 'healthy', service: 'api-gateway' }, 'API Gateway is healthy'));
 });
 
-// Gateway root
+/**
+ * @swagger
+ * /:
+ *   get:
+ *     summary: Gateway root / welcome
+ *     tags: [Gateway]
+ *     responses:
+ *       200:
+ *         description: Gateway information
+ */
 app.get('/', (_req: Request, res: Response) => {
   res.status(200).json(ApiResponse.success({
     name: 'Boiferi API Gateway',
