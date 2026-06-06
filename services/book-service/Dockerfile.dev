@@ -1,0 +1,26 @@
+FROM node:20-slim
+
+WORKDIR /app
+
+RUN npm install -g nodemon ts-node typescript
+
+COPY package*.json ./
+COPY tsconfig.json ./
+COPY packages/shared/package*.json ./packages/shared/
+COPY services/book-service/package*.json ./services/book-service/
+
+RUN npm install
+
+COPY packages/shared/src ./packages/shared/src
+COPY packages/shared/tsconfig.json ./packages/shared/
+COPY services/book-service/src ./services/book-service/src
+COPY services/book-service/tsconfig.json ./services/book-service/
+COPY services/book-service/prisma ./services/book-service/prisma
+
+RUN npm run build --workspace=@boiferi/shared
+
+WORKDIR /app/services/book-service
+
+EXPOSE 4003
+
+CMD ["nodemon", "--watch", "/app/packages/shared/dist", "--watch", "/app/services/book-service/src", "--watch", "/app/services/book-service/prisma", "--ext", "ts,js,json,prisma", "--exec", "ts-node", "src/server.ts"]

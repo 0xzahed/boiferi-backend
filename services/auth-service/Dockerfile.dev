@@ -1,0 +1,26 @@
+FROM node:20-slim
+
+WORKDIR /app
+
+RUN npm install -g nodemon ts-node typescript
+
+COPY package*.json ./
+COPY tsconfig.json ./
+COPY packages/shared/package*.json ./packages/shared/
+COPY services/auth-service/package*.json ./services/auth-service/
+
+RUN npm install
+
+COPY packages/shared/src ./packages/shared/src
+COPY packages/shared/tsconfig.json ./packages/shared/
+COPY services/auth-service/src ./services/auth-service/src
+COPY services/auth-service/tsconfig.json ./services/auth-service/
+COPY services/auth-service/prisma ./services/auth-service/prisma
+
+RUN npm run build --workspace=@boiferi/shared
+
+WORKDIR /app/services/auth-service
+
+EXPOSE 4001
+
+CMD ["nodemon", "--watch", "/app/packages/shared/dist", "--watch", "/app/services/auth-service/src", "--watch", "/app/services/auth-service/prisma", "--ext", "ts,js,json,prisma", "--exec", "ts-node", "src/server.ts"]

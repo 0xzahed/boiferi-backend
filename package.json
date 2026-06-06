@@ -1,0 +1,53 @@
+{
+  "name": "boiferi-backend",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Boiferi - Online Bookstore Platform Microservices",
+  "author": "Boiferi Team",
+  "license": "UNLICENSED",
+  "engines": {
+    "node": ">=20.0.0",
+    "npm": ">=10.0.0"
+  },
+  "workspaces": [
+    "packages/*",
+    "services/*"
+  ],
+  "scripts": {
+    "build": "npm run build --workspaces",
+    "build:shared": "npm run build --workspace=@boiferi/shared",
+    "watch:shared": "npm run dev --workspace=@boiferi/shared",
+    "lint": "eslint . --ext .ts",
+    "lint:fix": "eslint . --ext .ts --fix",
+    "format": "prettier --write \"**/*.ts\"",
+    "test": "npm run test --workspaces",
+    "dev": "npm run build:shared && concurrently -k --handle-input --kill-signal SIGKILL -n infra,shared,auth,user,book,cart,category,order,payment,review,notification,gateway \"npm:dev:infra\" \"npm:watch:shared\" \"npm:dev:auth\" \"npm:dev:user\" \"npm:dev:book\" \"npm:dev:cart\" \"npm:dev:category\" \"npm:dev:order\" \"npm:dev:payment\" \"npm:dev:review\" \"npm:dev:notification\" \"npm:dev:gateway\"",
+    "dev:docker": "docker compose -f docker-compose.dev.yml up --build",
+    "dev:infra": "docker compose -f docker-compose.dev.yml up postgres redis",
+    "dev:auth": "NODE_OPTIONS=--no-deprecation NODE_ENV=development SERVICE_NAME=Auth DATABASE_URL=postgresql://boiferi:boiferi_secret@localhost:5433/auth_db PORT=4001 REDIS_HOST=localhost REDIS_PORT=6380 REDIS_PASSWORD=redis_secret JWT_ACCESS_SECRET=dev_access_secret JWT_REFRESH_SECRET=dev_refresh_secret npm run dev --workspace=boiferi-auth-service",
+    "dev:user": "NODE_OPTIONS=--no-deprecation NODE_ENV=development SERVICE_NAME=User DATABASE_URL=postgresql://boiferi:boiferi_secret@localhost:5433/user_db PORT=4002 REDIS_HOST=localhost REDIS_PORT=6380 REDIS_PASSWORD=redis_secret AUTH_SERVICE_URL=http://localhost:4001 npm run dev --workspace=boiferi-user-service",
+    "dev:book": "NODE_OPTIONS=--no-deprecation NODE_ENV=development SERVICE_NAME=Book DATABASE_URL=postgresql://boiferi:boiferi_secret@localhost:5433/book_db PORT=4003 REDIS_HOST=localhost REDIS_PORT=6380 REDIS_PASSWORD=redis_secret AUTH_SERVICE_URL=http://localhost:4001 npm run dev --workspace=boiferi-book-service",
+    "dev:cart": "NODE_OPTIONS=--no-deprecation NODE_ENV=development SERVICE_NAME=Cart DATABASE_URL=postgresql://boiferi:boiferi_secret@localhost:5433/cart_db PORT=4005 REDIS_HOST=localhost REDIS_PORT=6380 REDIS_PASSWORD=redis_secret AUTH_SERVICE_URL=http://localhost:4001 npm run dev --workspace=boiferi-cart-service",
+    "dev:category": "NODE_OPTIONS=--no-deprecation NODE_ENV=development SERVICE_NAME=Category DATABASE_URL=postgresql://boiferi:boiferi_secret@localhost:5433/category_db PORT=4004 REDIS_HOST=localhost REDIS_PORT=6380 REDIS_PASSWORD=redis_secret AUTH_SERVICE_URL=http://localhost:4001 npm run dev --workspace=boiferi-category-service",
+    "dev:order": "NODE_OPTIONS=--no-deprecation NODE_ENV=development SERVICE_NAME=Order DATABASE_URL=postgresql://boiferi:boiferi_secret@localhost:5433/order_db PORT=4006 REDIS_HOST=localhost REDIS_PORT=6380 REDIS_PASSWORD=redis_secret AUTH_SERVICE_URL=http://localhost:4001 NOTIFICATION_SERVICE_URL=http://localhost:4009 npm run dev --workspace=boiferi-order-service",
+    "dev:payment": "NODE_OPTIONS=--no-deprecation NODE_ENV=development SERVICE_NAME=Payment DATABASE_URL=postgresql://boiferi:boiferi_secret@localhost:5433/payment_db PORT=4007 REDIS_HOST=localhost REDIS_PORT=6380 REDIS_PASSWORD=redis_secret AUTH_SERVICE_URL=http://localhost:4001 npm run dev --workspace=boiferi-payment-service",
+    "dev:review": "NODE_OPTIONS=--no-deprecation NODE_ENV=development SERVICE_NAME=Review DATABASE_URL=postgresql://boiferi:boiferi_secret@localhost:5433/review_db PORT=4008 REDIS_HOST=localhost REDIS_PORT=6380 REDIS_PASSWORD=redis_secret AUTH_SERVICE_URL=http://localhost:4001 npm run dev --workspace=boiferi-review-service",
+    "dev:notification": "NODE_OPTIONS=--no-deprecation NODE_ENV=development SERVICE_NAME=Notification DATABASE_URL=postgresql://boiferi:boiferi_secret@localhost:5433/notification_db PORT=4009 REDIS_HOST=localhost REDIS_PORT=6380 REDIS_PASSWORD=redis_secret AUTH_SERVICE_URL=http://localhost:4001 npm run dev --workspace=boiferi-notification-service",
+    "dev:gateway": "NODE_OPTIONS=--no-deprecation NODE_ENV=development SERVICE_NAME=Gateway PORT=8080 AUTH_SERVICE_URL=http://localhost:4001 USER_SERVICE_URL=http://localhost:4002 BOOK_SERVICE_URL=http://localhost:4003 CATEGORY_SERVICE_URL=http://localhost:4004 CART_SERVICE_URL=http://localhost:4005 ORDER_SERVICE_URL=http://localhost:4006 PAYMENT_SERVICE_URL=http://localhost:4007 REVIEW_SERVICE_URL=http://localhost:4008 NOTIFICATION_SERVICE_URL=http://localhost:4009 REDIS_HOST=localhost REDIS_PORT=6380 REDIS_PASSWORD=redis_secret RATE_LIMIT_WINDOW_MS=900000 RATE_LIMIT_MAX_REQUESTS=100 npm run dev --workspace=boiferi-api-gateway",
+    "prod": "docker compose -f docker-compose.prod.yml up --build -d",
+    "down": "docker compose -f docker-compose.dev.yml down",
+    "prisma:generate": "npm run prisma:generate --workspaces",
+    "prisma:migrate:dev": "npm run prisma:migrate:dev --workspaces",
+    "prisma:migrate:prod": "npm run prisma:migrate:prod --workspaces",
+    "prisma:seed": "npm run prisma:seed --workspaces"
+  },
+  "devDependencies": {
+    "@types/node": "^20.14.0",
+    "@typescript-eslint/eslint-plugin": "^7.13.0",
+    "@typescript-eslint/parser": "^7.13.0",
+    "concurrently": "^8.2.2",
+    "eslint": "^8.57.0",
+    "prettier": "^3.3.0",
+    "typescript": "^5.4.5"
+  }
+}

@@ -1,0 +1,401 @@
+version: '3.9'
+
+services:
+  # -----------------------------
+  # Infrastructure
+  # -----------------------------
+  postgres:
+    image: postgres:16-alpine
+    container_name: boiferi-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-boiferi}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-boiferi_secret}
+    ports:
+      - "5433:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ./docker/postgres/init.sql:/docker-entrypoint-initdb.d/init.sql:ro
+    networks:
+      - boiferi-network
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-boiferi}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  redis:
+    image: redis:7-alpine
+    container_name: boiferi-redis
+    restart: unless-stopped
+    command: redis-server --requirepass ${REDIS_PASSWORD:-redis_secret}
+    ports:
+      - "6380:6379"
+    volumes:
+      - redis_data:/data
+    networks:
+      - boiferi-network
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # -----------------------------
+  # API Gateway
+  # -----------------------------
+  api-gateway:
+    build:
+      context: .
+      dockerfile: services/api-gateway/Dockerfile.dev
+    container_name: boiferi-api-gateway
+    restart: unless-stopped
+    ports:
+      - "${GATEWAY_PORT:-8080}:8080"
+    environment:
+      - NODE_ENV=development
+      - PORT=8080
+      - AUTH_SERVICE_URL=${AUTH_SERVICE_URL}
+      - USER_SERVICE_URL=${USER_SERVICE_URL}
+      - BOOK_SERVICE_URL=${BOOK_SERVICE_URL}
+      - CATEGORY_SERVICE_URL=${CATEGORY_SERVICE_URL}
+      - CART_SERVICE_URL=${CART_SERVICE_URL}
+      - ORDER_SERVICE_URL=${ORDER_SERVICE_URL}
+      - PAYMENT_SERVICE_URL=${PAYMENT_SERVICE_URL}
+      - REVIEW_SERVICE_URL=${REVIEW_SERVICE_URL}
+      - NOTIFICATION_SERVICE_URL=${NOTIFICATION_SERVICE_URL}
+      - REDIS_HOST=redis
+      - REDIS_PORT=6379
+      - REDIS_PASSWORD=${REDIS_PASSWORD:-redis_secret}
+      - RATE_LIMIT_WINDOW_MS=${RATE_LIMIT_WINDOW_MS:-900000}
+      - RATE_LIMIT_MAX_REQUESTS=${RATE_LIMIT_MAX_REQUESTS:-100}
+      - LOG_LEVEL=${LOG_LEVEL:-info}
+    volumes:
+      - ./packages:/app/packages:ro
+      - ./services/api-gateway:/app/services/api-gateway
+      - /app/services/api-gateway/node_modules
+    depends_on:
+      - redis
+    networks:
+      - boiferi-network
+
+  # -----------------------------
+  # Auth Service
+  # -----------------------------
+  auth-service:
+    build:
+      context: .
+      dockerfile: services/auth-service/Dockerfile.dev
+    container_name: boiferi-auth-service
+    restart: unless-stopped
+    ports:
+      - "${AUTH_SERVICE_PORT:-4001}:4001"
+    environment:
+      - NODE_ENV=development
+      - PORT=4001
+      - DATABASE_URL=postgresql://${POSTGRES_USER:-boiferi}:${POSTGRES_PASSWORD:-boiferi_secret}@postgres:5432/auth_db
+      - REDIS_HOST=redis
+      - REDIS_PORT=6379
+      - REDIS_PASSWORD=${REDIS_PASSWORD:-redis_secret}
+      - JWT_ACCESS_SECRET=${JWT_ACCESS_SECRET}
+      - JWT_REFRESH_SECRET=${JWT_REFRESH_SECRET}
+      - JWT_ACCESS_EXPIRATION=${JWT_ACCESS_EXPIRATION:-15m}
+      - JWT_REFRESH_EXPIRATION=${JWT_REFRESH_EXPIRATION:-7d}
+      - LOG_LEVEL=${LOG_LEVEL:-info}
+    volumes:
+      - ./packages:/app/packages:ro
+      - ./services/auth-service:/app/services/auth-service
+      - /app/services/auth-service/node_modules
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    networks:
+      - boiferi-network
+
+  # -----------------------------
+  # User Service
+  # -----------------------------
+  user-service:
+    build:
+      context: .
+      dockerfile: services/user-service/Dockerfile.dev
+    container_name: boiferi-user-service
+    restart: unless-stopped
+    ports:
+      - "${USER_SERVICE_PORT:-4002}:4002"
+    environment:
+      - NODE_ENV=development
+      - PORT=4002
+      - DATABASE_URL=postgresql://${POSTGRES_USER:-boiferi}:${POSTGRES_PASSWORD:-boiferi_secret}@postgres:5432/user_db
+      - REDIS_HOST=redis
+      - REDIS_PORT=6379
+      - REDIS_PASSWORD=${REDIS_PASSWORD:-redis_secret}
+      - AUTH_SERVICE_URL=${AUTH_SERVICE_URL}
+      - LOG_LEVEL=${LOG_LEVEL:-info}
+    volumes:
+      - ./packages:/app/packages:ro
+      - ./services/user-service:/app/services/user-service
+      - /app/services/user-service/node_modules
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      auth-service:
+        condition: service_started
+    networks:
+      - boiferi-network
+
+  # -----------------------------
+  # Book Service
+  # -----------------------------
+  book-service:
+    build:
+      context: .
+      dockerfile: services/book-service/Dockerfile.dev
+    container_name: boiferi-book-service
+    restart: unless-stopped
+    ports:
+      - "${BOOK_SERVICE_PORT:-4003}:4003"
+    environment:
+      - NODE_ENV=development
+      - PORT=4003
+      - DATABASE_URL=postgresql://${POSTGRES_USER:-boiferi}:${POSTGRES_PASSWORD:-boiferi_secret}@postgres:5432/book_db
+      - REDIS_HOST=redis
+      - REDIS_PORT=6379
+      - REDIS_PASSWORD=${REDIS_PASSWORD:-redis_secret}
+      - AUTH_SERVICE_URL=${AUTH_SERVICE_URL}
+      - LOG_LEVEL=${LOG_LEVEL:-info}
+    volumes:
+      - ./packages:/app/packages:ro
+      - ./services/book-service:/app/services/book-service
+      - /app/services/book-service/node_modules
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      auth-service:
+        condition: service_started
+    networks:
+      - boiferi-network
+
+  # -----------------------------
+  # Category Service
+  # -----------------------------
+  category-service:
+    build:
+      context: .
+      dockerfile: services/category-service/Dockerfile.dev
+    container_name: boiferi-category-service
+    restart: unless-stopped
+    ports:
+      - "${CATEGORY_SERVICE_PORT:-4004}:4004"
+    environment:
+      - NODE_ENV=development
+      - PORT=4004
+      - DATABASE_URL=postgresql://${POSTGRES_USER:-boiferi}:${POSTGRES_PASSWORD:-boiferi_secret}@postgres:5432/category_db
+      - REDIS_HOST=redis
+      - REDIS_PORT=6379
+      - REDIS_PASSWORD=${REDIS_PASSWORD:-redis_secret}
+      - AUTH_SERVICE_URL=${AUTH_SERVICE_URL}
+      - LOG_LEVEL=${LOG_LEVEL:-info}
+    volumes:
+      - ./packages:/app/packages:ro
+      - ./services/category-service:/app/services/category-service
+      - /app/services/category-service/node_modules
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      auth-service:
+        condition: service_started
+    networks:
+      - boiferi-network
+
+  # -----------------------------
+  # Cart Service
+  # -----------------------------
+  cart-service:
+    build:
+      context: .
+      dockerfile: services/cart-service/Dockerfile.dev
+    container_name: boiferi-cart-service
+    restart: unless-stopped
+    ports:
+      - "${CART_SERVICE_PORT:-4005}:4005"
+    environment:
+      - NODE_ENV=development
+      - PORT=4005
+      - DATABASE_URL=postgresql://${POSTGRES_USER:-boiferi}:${POSTGRES_PASSWORD:-boiferi_secret}@postgres:5432/cart_db
+      - REDIS_HOST=redis
+      - REDIS_PORT=6379
+      - REDIS_PASSWORD=${REDIS_PASSWORD:-redis_secret}
+      - AUTH_SERVICE_URL=${AUTH_SERVICE_URL}
+      - LOG_LEVEL=${LOG_LEVEL:-info}
+    volumes:
+      - ./packages:/app/packages:ro
+      - ./services/cart-service:/app/services/cart-service
+      - /app/services/cart-service/node_modules
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      auth-service:
+        condition: service_started
+    networks:
+      - boiferi-network
+
+  # -----------------------------
+  # Order Service
+  # -----------------------------
+  order-service:
+    build:
+      context: .
+      dockerfile: services/order-service/Dockerfile.dev
+    container_name: boiferi-order-service
+    restart: unless-stopped
+    ports:
+      - "${ORDER_SERVICE_PORT:-4006}:4006"
+    environment:
+      - NODE_ENV=development
+      - PORT=4006
+      - DATABASE_URL=postgresql://${POSTGRES_USER:-boiferi}:${POSTGRES_PASSWORD:-boiferi_secret}@postgres:5432/order_db
+      - REDIS_HOST=redis
+      - REDIS_PORT=6379
+      - REDIS_PASSWORD=${REDIS_PASSWORD:-redis_secret}
+      - AUTH_SERVICE_URL=${AUTH_SERVICE_URL}
+      - NOTIFICATION_SERVICE_URL=${NOTIFICATION_SERVICE_URL}
+      - LOG_LEVEL=${LOG_LEVEL:-info}
+    volumes:
+      - ./packages:/app/packages:ro
+      - ./services/order-service:/app/services/order-service
+      - /app/services/order-service/node_modules
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      auth-service:
+        condition: service_started
+    networks:
+      - boiferi-network
+
+  # -----------------------------
+  # Payment Service
+  # -----------------------------
+  payment-service:
+    build:
+      context: .
+      dockerfile: services/payment-service/Dockerfile.dev
+    container_name: boiferi-payment-service
+    restart: unless-stopped
+    ports:
+      - "${PAYMENT_SERVICE_PORT:-4007}:4007"
+    environment:
+      - NODE_ENV=development
+      - PORT=4007
+      - DATABASE_URL=postgresql://${POSTGRES_USER:-boiferi}:${POSTGRES_PASSWORD:-boiferi_secret}@postgres:5432/payment_db
+      - REDIS_HOST=redis
+      - REDIS_PORT=6379
+      - REDIS_PASSWORD=${REDIS_PASSWORD:-redis_secret}
+      - AUTH_SERVICE_URL=${AUTH_SERVICE_URL}
+      - LOG_LEVEL=${LOG_LEVEL:-info}
+    volumes:
+      - ./packages:/app/packages:ro
+      - ./services/payment-service:/app/services/payment-service
+      - /app/services/payment-service/node_modules
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      auth-service:
+        condition: service_started
+    networks:
+      - boiferi-network
+
+  # -----------------------------
+  # Review Service
+  # -----------------------------
+  review-service:
+    build:
+      context: .
+      dockerfile: services/review-service/Dockerfile.dev
+    container_name: boiferi-review-service
+    restart: unless-stopped
+    ports:
+      - "${REVIEW_SERVICE_PORT:-4008}:4008"
+    environment:
+      - NODE_ENV=development
+      - PORT=4008
+      - DATABASE_URL=postgresql://${POSTGRES_USER:-boiferi}:${POSTGRES_PASSWORD:-boiferi_secret}@postgres:5432/review_db
+      - REDIS_HOST=redis
+      - REDIS_PORT=6379
+      - REDIS_PASSWORD=${REDIS_PASSWORD:-redis_secret}
+      - AUTH_SERVICE_URL=${AUTH_SERVICE_URL}
+      - LOG_LEVEL=${LOG_LEVEL:-info}
+    volumes:
+      - ./packages:/app/packages:ro
+      - ./services/review-service:/app/services/review-service
+      - /app/services/review-service/node_modules
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      auth-service:
+        condition: service_started
+    networks:
+      - boiferi-network
+
+  # -----------------------------
+  # Notification Service
+  # -----------------------------
+  notification-service:
+    build:
+      context: .
+      dockerfile: services/notification-service/Dockerfile.dev
+    container_name: boiferi-notification-service
+    restart: unless-stopped
+    ports:
+      - "${NOTIFICATION_SERVICE_PORT:-4009}:4009"
+    environment:
+      - NODE_ENV=development
+      - PORT=4009
+      - DATABASE_URL=postgresql://${POSTGRES_USER:-boiferi}:${POSTGRES_PASSWORD:-boiferi_secret}@postgres:5432/notification_db
+      - REDIS_HOST=redis
+      - REDIS_PORT=6379
+      - REDIS_PASSWORD=${REDIS_PASSWORD:-redis_secret}
+      - AUTH_SERVICE_URL=${AUTH_SERVICE_URL}
+      - SMTP_HOST=${SMTP_HOST}
+      - SMTP_PORT=${SMTP_PORT}
+      - SMTP_USER=${SMTP_USER}
+      - SMTP_PASS=${SMTP_PASS}
+      - SMTP_FROM=${SMTP_FROM}
+      - LOG_LEVEL=${LOG_LEVEL:-info}
+    volumes:
+      - ./packages:/app/packages:ro
+      - ./services/notification-service:/app/services/notification-service
+      - /app/services/notification-service/node_modules
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      auth-service:
+        condition: service_started
+    networks:
+      - boiferi-network
+
+volumes:
+  postgres_data:
+  redis_data:
+
+networks:
+  boiferi-network:
+    driver: bridge

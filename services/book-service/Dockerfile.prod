@@ -1,0 +1,35 @@
+FROM node:20-alpine AS builder
+
+WORKDIR /app
+
+COPY package*.json ./
+COPY tsconfig.json ./
+COPY packages/shared ./packages/shared
+COPY services/book-service ./services/book-service
+
+RUN npm install
+RUN npm run build --workspace=@boiferi/shared
+RUN npx prisma generate --schema=services/book-service/prisma/schema.prisma
+RUN npm run build --workspace=boiferi-book-service
+
+FROM node:20-alpine AS production
+
+WORKDIR /app
+
+ENV NODE_ENV=production
+
+COPY --from=builder /app/package*.json ./
+COPY --from=builder /app/packages/shared/dist ./packages/shared/dist
+COPY --from=builder /app/packages/shared/package.json ./packages/shared/package.json
+COPY --from=builder /app/services/book-service/dist ./services/book-service/dist
+COPY --from=builder /app/services/book-service/package.json ./services/book-service/package.json
+COPY --from=builder /app/services/book-service/prisma ./services/book-service/prisma
+
+RUN npm install --production
+RUN npx prisma generate --schema=services/book-service/prisma/schema.prisma
+
+WORKDIR /app/services/book-service
+
+EXPOSE 4003
+
+CMD ["node", "dist/server.js"]

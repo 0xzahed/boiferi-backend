@@ -1,0 +1,26 @@
+FROM node:20-slim
+
+WORKDIR /app
+
+RUN npm install -g nodemon ts-node typescript
+
+COPY package*.json ./
+COPY tsconfig.json ./
+COPY packages/shared/package*.json ./packages/shared/
+COPY services/payment-service/package*.json ./services/payment-service/
+
+RUN npm install
+
+COPY packages/shared/src ./packages/shared/src
+COPY packages/shared/tsconfig.json ./packages/shared/
+COPY services/payment-service/src ./services/payment-service/src
+COPY services/payment-service/tsconfig.json ./services/payment-service/
+COPY services/payment-service/prisma ./services/payment-service/prisma
+
+RUN npm run build --workspace=@boiferi/shared
+
+WORKDIR /app/services/payment-service
+
+EXPOSE 4007
+
+CMD ["nodemon", "--watch", "/app/packages/shared/dist", "--watch", "/app/services/payment-service/src", "--watch", "/app/services/payment-service/prisma", "--ext", "ts,js,json,prisma", "--exec", "ts-node", "src/server.ts"]

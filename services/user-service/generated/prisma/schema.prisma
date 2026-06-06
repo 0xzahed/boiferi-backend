@@ -1,0 +1,65 @@
+generator client {
+  binaryTargets = ["native", "linux-musl"]
+  provider      = "prisma-client-js"
+  output        = "../generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model UserProfile {
+  id           String    @id @default(uuid())
+  userId       String    @unique @map("user_id")
+  firstName    String?   @map("first_name")
+  lastName     String?   @map("last_name")
+  phone        String?
+  dateOfBirth  DateTime? @map("date_of_birth")
+  avatarUrl    String?   @map("avatar_url")
+  avatarColors Json?     @default("[\"#7c3aed\",\"#db2777\"]") @map("avatar_colors")
+  bio          String?
+  preferences  Json?     @default("{}")
+  createdAt    DateTime  @default(now()) @map("created_at")
+  updatedAt    DateTime  @updatedAt @map("updated_at")
+
+  addresses Address[]
+  wishlists Wishlist[]
+
+  @@index([userId])
+  @@map("user_profiles")
+}
+
+model Address {
+  id        String      @id @default(uuid())
+  profileId String      @map("profile_id")
+  profile   UserProfile @relation(fields: [profileId], references: [id], onDelete: Cascade)
+  label     String
+  fullName  String      @map("full_name")
+  line1     String
+  line2     String?
+  address   String
+  city      String
+  state     String
+  country   String
+  zipCode   String      @map("zip_code")
+  phone     String?
+  isDefault Boolean     @default(false) @map("is_default")
+  createdAt DateTime    @default(now()) @map("created_at")
+  updatedAt DateTime    @updatedAt @map("updated_at")
+
+  @@index([profileId])
+  @@map("addresses")
+}
+
+model Wishlist {
+  id        String      @id @default(uuid())
+  userId    String
+  profile   UserProfile @relation(fields: [userId], references: [userId], onDelete: Cascade)
+  bookId    String
+  createdAt DateTime    @default(now())
+
+  @@unique([userId, bookId])
+  @@index([userId])
+  @@map("wishlists")
+}

@@ -1,0 +1,35 @@
+FROM node:20-alpine AS builder
+
+WORKDIR /app
+
+COPY package*.json ./
+COPY tsconfig.json ./
+COPY packages/shared ./packages/shared
+COPY services/cart-service ./services/cart-service
+
+RUN npm install
+RUN npm run build --workspace=@boiferi/shared
+RUN npx prisma generate --schema=services/cart-service/prisma/schema.prisma
+RUN npm run build --workspace=boiferi-cart-service
+
+FROM node:20-alpine AS production
+
+WORKDIR /app
+
+ENV NODE_ENV=production
+
+COPY --from=builder /app/package*.json ./
+COPY --from=builder /app/packages/shared/dist ./packages/shared/dist
+COPY --from=builder /app/packages/shared/package.json ./packages/shared/package.json
+COPY --from=builder /app/services/cart-service/dist ./services/cart-service/dist
+COPY --from=builder /app/services/cart-service/package.json ./services/cart-service/package.json
+COPY --from=builder /app/services/cart-service/prisma ./services/cart-service/prisma
+
+RUN npm install --production
+RUN npx prisma generate --schema=services/cart-service/prisma/schema.prisma
+
+WORKDIR /app/services/cart-service
+
+EXPOSE 4005
+
+CMD ["node", "dist/server.js"]

@@ -1,0 +1,26 @@
+FROM node:20-slim
+
+WORKDIR /app
+
+RUN npm install -g nodemon ts-node typescript
+
+COPY package*.json ./
+COPY tsconfig.json ./
+COPY packages/shared/package*.json ./packages/shared/
+COPY services/notification-service/package*.json ./services/notification-service/
+
+RUN npm install
+
+COPY packages/shared/src ./packages/shared/src
+COPY packages/shared/tsconfig.json ./packages/shared/
+COPY services/notification-service/src ./services/notification-service/src
+COPY services/notification-service/tsconfig.json ./services/notification-service/
+COPY services/notification-service/prisma ./services/notification-service/prisma
+
+RUN npm run build --workspace=@boiferi/shared
+
+WORKDIR /app/services/notification-service
+
+EXPOSE 4009
+
+CMD ["nodemon", "--watch", "/app/packages/shared/dist", "--watch", "/app/services/notification-service/src", "--watch", "/app/services/notification-service/prisma", "--ext", "ts,js,json,prisma", "--exec", "ts-node", "src/server.ts"]
