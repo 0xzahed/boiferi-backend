@@ -25,11 +25,14 @@ const controller = new AuthController();
  *         application/json:
  *           schema:
  *             type: object
+ *             required: [name, email, password, confirmPassword]
  *             properties:
+ *               name: { type: string, minLength: 2, maxLength: 100 }
  *               email: { type: string, format: email }
- *               password: { type: string, minLength: 6 }
- *               firstName: { type: string }
- *               lastName: { type: string }
+ *               phone: { type: string, maxLength: 20 }
+ *               address: { type: string, maxLength: 500 }
+ *               password: { type: string, minLength: 8, maxLength: 128 }
+ *               confirmPassword: { type: string }
  *     responses:
  *       201: { description: User registered successfully }
  *       400: { description: Validation error }

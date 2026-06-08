@@ -10,7 +10,7 @@ export class AuthRepository {
     return prisma.user.findUnique({ where: { id } });
   }
 
-  async createUser(data: { email: string; password: string; role?: string }): Promise<User> {
+  async createUser(data: { name: string; email: string; password: string; phone?: string; address?: string; role?: string }): Promise<User> {
     return prisma.user.create({ data: data as any });
   }
 

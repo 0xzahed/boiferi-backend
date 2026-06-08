@@ -1,8 +1,10 @@
 export interface RegisterDto {
+  name: string;
   email: string;
+  phone?: string;
+  address?: string;
   password: string;
-  firstName?: string;
-  lastName?: string;
+  confirmPassword: string;
 }
 
 export interface LoginDto {
@@ -33,6 +35,7 @@ export interface AuthResponseDto {
   refreshToken: string;
   user: {
     id: string;
+    name: string;
     email: string;
     role: string;
   };

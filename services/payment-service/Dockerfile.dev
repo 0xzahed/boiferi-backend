@@ -17,6 +17,8 @@ COPY packages/shared/tsconfig.json ./packages/shared/
 COPY services/payment-service/src ./services/payment-service/src
 COPY services/payment-service/tsconfig.json ./services/payment-service/
 COPY services/payment-service/prisma ./services/payment-service/prisma
+COPY scripts/docker-entrypoint.dev.sh /usr/local/bin/docker-entrypoint.dev.sh
+RUN chmod +x /usr/local/bin/docker-entrypoint.dev.sh
 
 RUN npm run build --workspace=@boiferi/shared
 
@@ -24,4 +26,4 @@ WORKDIR /app/services/payment-service
 
 EXPOSE 4007
 
-CMD ["nodemon", "--watch", "/app/packages/shared/dist", "--watch", "/app/services/payment-service/src", "--watch", "/app/services/payment-service/prisma", "--ext", "ts,js,json,prisma", "--exec", "ts-node", "src/server.ts"]
+ENTRYPOINT ["/usr/local/bin/docker-entrypoint.dev.sh"]

@@ -17,6 +17,8 @@ COPY packages/shared/tsconfig.json ./packages/shared/
 COPY services/user-service/src ./services/user-service/src
 COPY services/user-service/tsconfig.json ./services/user-service/
 COPY services/user-service/prisma ./services/user-service/prisma
+COPY scripts/docker-entrypoint.dev.sh /usr/local/bin/docker-entrypoint.dev.sh
+RUN chmod +x /usr/local/bin/docker-entrypoint.dev.sh
 
 RUN npm run build --workspace=@boiferi/shared
 
@@ -24,4 +26,4 @@ WORKDIR /app/services/user-service
 
 EXPOSE 4002
 
-CMD ["nodemon", "--watch", "/app/packages/shared/dist", "--watch", "/app/services/user-service/src", "--watch", "/app/services/user-service/prisma", "--ext", "ts,js,json,prisma", "--exec", "ts-node", "src/server.ts"]
+ENTRYPOINT ["/usr/local/bin/docker-entrypoint.dev.sh"]

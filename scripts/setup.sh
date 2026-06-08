@@ -29,7 +29,10 @@ log_info "Checking prerequisites..."
 
 command -v node >/dev/null 2>&1 || { log_err "Node.js is not installed. Required: >=20.0.0"; exit 1; }
 command -v docker >/dev/null 2>&1 || { log_err "Docker is not installed."; exit 1; }
-command -v docker-compose >/dev/null 2>&1 || { log_err "Docker Compose is not installed."; exit 1; }
+if ! command -v docker-compose >/dev/null 2>&1 && ! docker compose version >/dev/null 2>&1; then
+    log_err "Docker Compose is not installed."
+    exit 1
+fi
 
 NODE_VERSION=$(node -v | sed 's/v//')
 log_ok "Node.js ${NODE_VERSION} found"
@@ -50,74 +53,23 @@ else
 fi
 
 # ─── Step 2: Install dependencies ───────────────────────────────────
-log_info "Step 2/6 — Installing npm dependencies"
+log_info "Step 2/4 — Installing npm dependencies"
 npm install
 log_ok "Dependencies installed"
 
 # ─── Step 3: Build shared package ───────────────────────────────────
-log_info "Step 3/6 — Building @boiferi/shared package"
+log_info "Step 3/4 — Building @boiferi/shared package"
 npm run build:shared
 log_ok "Shared package built"
 
-# ─── Step 4: Clean stale Prisma generated files ─────────────────────
-log_info "Step 4/6 — Cleaning stale Prisma generated files"
-for svc in auth-service user-service book-service category-service \
-           cart-service order-service payment-service review-service \
-           notification-service; do
-    GENERATED_DIR="${PROJECT_ROOT}/services/${svc}/generated"
-    if [[ -d "${GENERATED_DIR}" ]]; then
-        rm -rf "${GENERATED_DIR}"
-        log_ok "Removed stale generated/ for ${svc}"
-    fi
-done
-
-# ─── Step 5: Start Docker containers ────────────────────────────────
-log_info "Step 5/6 — Starting Docker containers"
+# ─── Step 4: Start Docker containers ────────────────────────────────
+log_info "Step 4/4 — Starting Docker containers (Prisma migrate & generate run automatically)"
 docker compose -f "${COMPOSE_FILE}" up --build -d
 log_ok "Containers started"
 
-# ─── Step 6: Install OpenSSL + regenerate Prisma inside containers ────
-log_info "Step 6/6 — Fixing Prisma OpenSSL dependency inside containers"
-
-# Services that use Prisma (all except api-gateway)
-PRISMA_SERVICES=(
-    auth-service
-    user-service
-    book-service
-    category-service
-    cart-service
-    order-service
-    payment-service
-    review-service
-    notification-service
-)
-
-for svc in "${PRISMA_SERVICES[@]}"; do
-    log_info "Fixing ${svc}..."
-
-    # Install OpenSSL (Prisma needs it on node:20-slim)
-    docker compose -f "${COMPOSE_FILE}" exec -u root "${svc}" \
-        bash -c "apt-get update -qq && apt-get install -y -qq openssl" \
-        >/dev/null 2>&1 || {
-        log_warn "OpenSSL may already be installed in ${svc}, continuing..."
-    }
-
-    # Regenerate Prisma client inside the container (host paths are baked in otherwise)
-    docker compose -f "${COMPOSE_FILE}" exec "${svc}" \
-        bash -c "rm -rf /app/services/${svc}/generated && npx prisma generate" \
-        >/dev/null 2>&1
-
-    log_ok "${svc} fixed & Prisma regenerated"
-done
-
-# ─── Restart to pick up changes ─────────────────────────────────────
-log_info "Restarting all containers..."
-docker compose -f "${COMPOSE_FILE}" restart >/dev/null 2>&1
-log_ok "Containers restarted"
-
 # ─── Health check ───────────────────────────────────────────────────
 log_info "Running health checks..."
-sleep 5
+sleep 20
 
 HEALTH_ENDPOINTS=(
     "8080:API Gateway"

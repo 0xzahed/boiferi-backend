@@ -27,8 +27,11 @@ export class AuthService {
 
     const hashedPassword = await password.hash(dto.password);
     const user = await this.repository.createUser({
+      name: dto.name,
       email: dto.email,
-      password: hashedPassword
+      password: hashedPassword,
+      phone: dto.phone,
+      address: dto.address
     });
 
     await this.repository.createAuditLog({
@@ -165,12 +168,12 @@ export class AuthService {
   async getUserById(userId: string) {
     const user = await this.repository.findUserById(userId);
     if (!user) throw new NotFoundException('User not found');
-    return { id: user.id, email: user.email, role: user.role, isActive: user.isActive, isEmailVerified: user.isEmailVerified, createdAt: user.createdAt };
+    return { id: user.id, name: user.name, email: user.email, phone: user.phone, address: user.address, role: user.role, isActive: user.isActive, isEmailVerified: user.isEmailVerified, createdAt: user.createdAt };
   }
 
   async listUsers() {
     const users = await this.repository.findAllUsers();
-    return users.map(u => ({ id: u.id, email: u.email, role: u.role, isActive: u.isActive, isEmailVerified: u.isEmailVerified, createdAt: u.createdAt }));
+    return users.map(u => ({ id: u.id, name: u.name, email: u.email, phone: u.phone, address: u.address, role: u.role, isActive: u.isActive, isEmailVerified: u.isEmailVerified, createdAt: u.createdAt }));
   }
 
   async updateUser(userId: string, data: any) {
@@ -207,12 +210,14 @@ export class AuthService {
   private async generateTokens(user: any): Promise<AuthResponseDto> {
     const accessToken = jwt.generateAccessToken({
       userId: user.id,
+      name: user.name,
       email: user.email,
       role: user.role
     });
 
     const refreshTokenString = jwt.generateRefreshToken({
       userId: user.id,
+      name: user.name,
       email: user.email,
       role: user.role
     });
@@ -231,6 +236,7 @@ export class AuthService {
       refreshToken: refreshTokenString,
       user: {
         id: user.id,
+        name: user.name,
         email: user.email,
         role: user.role
       }
