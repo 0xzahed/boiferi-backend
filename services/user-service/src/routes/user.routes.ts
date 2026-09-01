@@ -7,6 +7,8 @@ const router = Router();
 const controller = new UserController();
 
 const profileSchema = Joi.object({
+  name: Joi.string().min(2).max(100).optional(),
+  email: Joi.string().email().optional().allow(''),
   firstName: Joi.string().min(2).max(50).optional(),
   lastName: Joi.string().min(2).max(50).optional(),
   phone: Joi.string().optional(),
@@ -16,11 +18,15 @@ const profileSchema = Joi.object({
 
 const addressSchema = Joi.object({
   label: Joi.string().required(),
+  fullName: Joi.string().required(),
   address: Joi.string().required(),
+  line1: Joi.string().optional(),
+  line2: Joi.string().optional().allow(''),
   city: Joi.string().required(),
   state: Joi.string().required(),
   country: Joi.string().required(),
   zipCode: Joi.string().required(),
+  phone: Joi.string().optional().allow(''),
   isDefault: Joi.boolean().optional()
 });
 
@@ -204,5 +210,43 @@ router.post('/wishlist', authMiddleware(), validateRequest({ body: Joi.object({ 
  *       401: { description: Unauthorized }
  */
 router.delete('/wishlist/:bookId', authMiddleware(), controller.removeFromWishlist);
+
+/**
+ * @swagger
+ * /api/v1/users/preferences:
+ *   get:
+ *     summary: Get user preferences
+ *     tags: [Users]
+ *     security:
+ *       - bearerAuth: []
+ *     responses:
+ *       200: { description: Preferences returned }
+ *       401: { description: Unauthorized }
+ */
+router.get('/preferences', authMiddleware(), controller.getPreferences);
+
+/**
+ * @swagger
+ * /api/v1/users/preferences:
+ *   patch:
+ *     summary: Update user preferences
+ *     tags: [Users]
+ *     security:
+ *       - bearerAuth: []
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             type: object
+ *             properties:
+ *               favoriteGenres: { type: array, items: { type: string } }
+ *               languages: { type: array, items: { type: string } }
+ *               readingGoal: { type: integer }
+ *     responses:
+ *       200: { description: Preferences updated }
+ *       401: { description: Unauthorized }
+ */
+router.patch('/preferences', authMiddleware(), controller.updatePreferences);
 
 export default router;

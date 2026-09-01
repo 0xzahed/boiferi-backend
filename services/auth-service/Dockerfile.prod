@@ -1,4 +1,5 @@
 FROM node:20-alpine AS builder
+RUN apk add --no-cache openssl
 
 WORKDIR /app
 
@@ -13,6 +14,7 @@ RUN npx prisma generate --schema=services/auth-service/prisma/schema.prisma
 RUN npm run build --workspace=boiferi-auth-service
 
 FROM node:20-alpine AS production
+RUN apk add --no-cache openssl
 
 WORKDIR /app
 

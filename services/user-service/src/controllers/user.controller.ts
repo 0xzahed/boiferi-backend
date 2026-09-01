@@ -89,4 +89,22 @@ export class UserController {
       next(error);
     }
   };
+
+  getPreferences = async (req: AuthenticatedRequest, res: Response, next: NextFunction): Promise<void> => {
+    try {
+      const preferences = await this.service.getPreferences(req.user!.userId);
+      res.status(200).json(ApiResponse.success(preferences));
+    } catch (error) {
+      next(error);
+    }
+  };
+
+  updatePreferences = async (req: AuthenticatedRequest, res: Response, next: NextFunction): Promise<void> => {
+    try {
+      const preferences = await this.service.updatePreferences(req.user!.userId, req.body);
+      res.status(200).json(ApiResponse.success(preferences, 'Preferences updated'));
+    } catch (error) {
+      next(error);
+    }
+  };
 }

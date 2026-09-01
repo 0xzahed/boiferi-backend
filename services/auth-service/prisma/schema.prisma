@@ -11,11 +11,12 @@ datasource db {
 model User {
   id            String    @id @default(uuid())
   name          String
-  email         String    @unique
+  email         String?   @unique
   password      String
-  phone         String?
+  phone         String    @unique
   address       String?
   role          Role      @default(CUSTOMER)
+  permissions   Json?
   isActive      Boolean   @default(true)
   isEmailVerified Boolean @default(false)
   createdAt     DateTime  @default(now())
@@ -27,6 +28,7 @@ model User {
   auditLogs     AuditLog[]
 
   @@index([email])
+  @@index([phone])
   @@map("users")
 }
 
@@ -82,5 +84,20 @@ model AuditLog {
 enum Role {
   SUPER_ADMIN
   ADMIN
+  MODERATOR
   CUSTOMER
+}
+
+model Otp {
+  id        String   @id @default(uuid())
+  email     String
+  phone     String?
+  code      String
+  expiresAt DateTime
+  used      Boolean  @default(false)
+  createdAt DateTime @default(now())
+
+  @@index([email])
+  @@index([code])
+  @@map("otps")
 }

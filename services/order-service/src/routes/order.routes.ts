@@ -1,12 +1,13 @@
 import { Router } from 'express';
 import { OrderController } from '../controllers/order.controller';
-import { authMiddleware, ROLES, validateRequest } from '@boiferi/shared';
+import { authMiddleware, validateRequest, authWithPermission } from '@boiferi/shared';
 import Joi from 'joi';
 
 const router = Router();
 const controller = new OrderController();
 
 const createSchema = Joi.object({
+  userId: Joi.string().optional(),
   items: Joi.array().items(Joi.object({ bookId: Joi.string().required(), title: Joi.string().required(), quantity: Joi.number().integer().min(1).required(), unitPrice: Joi.number().positive().required() })).min(1).required(),
   shippingAddress: Joi.object().required(),
   billingAddress: Joi.object().required(),
@@ -103,6 +104,6 @@ router.post('/', authMiddleware(), validateRequest({ body: createSchema }), cont
  *       200: { description: Status updated }
  *       401: { description: Unauthorized }
  */
-router.patch('/:id/status', authMiddleware([ROLES.ADMIN, ROLES.SUPER_ADMIN]), validateRequest({ body: Joi.object({ status: Joi.string().required(), note: Joi.string().optional() }) }), controller.updateStatus);
+router.patch('/:id/status', authWithPermission('orders'), validateRequest({ body: Joi.object({ status: Joi.string().required(), note: Joi.string().optional() }) }), controller.updateStatus);
 
 export default router;

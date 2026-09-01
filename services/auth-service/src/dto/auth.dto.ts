@@ -1,14 +1,14 @@
 export interface RegisterDto {
   name: string;
-  email: string;
-  phone?: string;
+  email?: string;
+  phone: string;
   address?: string;
   password: string;
   confirmPassword: string;
 }
 
 export interface LoginDto {
-  email: string;
+  phone: string;
   password: string;
 }
 
@@ -38,5 +38,6 @@ export interface AuthResponseDto {
     name: string;
     email: string;
     role: string;
+    permissions?: string[] | null;
   };
 }

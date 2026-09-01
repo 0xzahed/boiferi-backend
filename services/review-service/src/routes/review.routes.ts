@@ -1,6 +1,6 @@
 import { Router } from 'express';
 import { ReviewController } from '../controllers/review.controller';
-import { authMiddleware, ROLES, validateRequest } from '@boiferi/shared';
+import { authMiddleware, validateRequest, authWithPermission } from '@boiferi/shared';
 import Joi from 'joi';
 
 const router = Router();
@@ -116,7 +116,7 @@ router.delete('/:id', authMiddleware(), controller.deleteReview);
  *       200: { description: Reviews list returned }
  *       401: { description: Unauthorized }
  */
-router.get('/admin/reviews', authMiddleware([ROLES.ADMIN, ROLES.SUPER_ADMIN]), controller.listAllReviews);
+router.get('/admin/reviews', authWithPermission('reviews'), controller.listAllReviews);
 
 /**
  * @swagger
@@ -143,6 +143,6 @@ router.get('/admin/reviews', authMiddleware([ROLES.ADMIN, ROLES.SUPER_ADMIN]), c
  *       200: { description: Status updated }
  *       401: { description: Unauthorized }
  */
-router.patch('/admin/reviews/:id/status', authMiddleware([ROLES.ADMIN, ROLES.SUPER_ADMIN]), validateRequest({ body: Joi.object({ status: Joi.string().valid('PENDING', 'APPROVED', 'FLAGGED').required() }) }), controller.updateReviewStatus);
+router.patch('/admin/reviews/:id/status', authWithPermission('reviews'), validateRequest({ body: Joi.object({ status: Joi.string().valid('PENDING', 'APPROVED', 'FLAGGED').required() }) }), controller.updateReviewStatus);
 
 export default router;

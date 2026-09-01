@@ -6,6 +6,7 @@ export interface TokenPayload {
   name: string;
   email: string;
   role: string;
+  permissions?: string[] | null;
   type?: 'access' | 'refresh';
 }
 

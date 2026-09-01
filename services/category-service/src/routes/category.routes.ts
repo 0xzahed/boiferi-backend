@@ -1,6 +1,6 @@
 import { Router } from 'express';
 import { CategoryController } from '../controllers/category.controller';
-import { authMiddleware, ROLES, validateRequest } from '@boiferi/shared';
+import { validateRequest, authWithPermission } from '@boiferi/shared';
 import Joi from 'joi';
 
 const router = Router();
@@ -8,7 +8,7 @@ const controller = new CategoryController();
 
 const categorySchema = Joi.object({
   name: Joi.string().required(),
-  slug: Joi.string().required(),
+  slug: Joi.string().allow('', null).optional(),
   description: Joi.string().optional(),
   imageUrl: Joi.string().optional(),
   parentId: Joi.string().optional(),
@@ -68,7 +68,7 @@ router.get('/:id', controller.getCategory);
  *       201: { description: Category created }
  *       401: { description: Unauthorized }
  */
-router.post('/', authMiddleware([ROLES.ADMIN, ROLES.SUPER_ADMIN]), validateRequest({ body: categorySchema }), controller.createCategory);
+router.post('/', authWithPermission('categories'), validateRequest({ body: categorySchema }), controller.createCategory);
 /**
  * @swagger
  * /api/v1/categories/{id}:
@@ -100,7 +100,7 @@ router.post('/', authMiddleware([ROLES.ADMIN, ROLES.SUPER_ADMIN]), validateReque
  *       200: { description: Category updated }
  *       401: { description: Unauthorized }
  */
-router.put('/:id', authMiddleware([ROLES.ADMIN, ROLES.SUPER_ADMIN]), validateRequest({ body: categorySchema }), controller.updateCategory);
+router.put('/:id', authWithPermission('categories'), validateRequest({ body: categorySchema }), controller.updateCategory);
 /**
  * @swagger
  * /api/v1/categories/{id}:
@@ -118,6 +118,6 @@ router.put('/:id', authMiddleware([ROLES.ADMIN, ROLES.SUPER_ADMIN]), validateReq
  *       200: { description: Category deleted }
  *       401: { description: Unauthorized }
  */
-router.delete('/:id', authMiddleware([ROLES.ADMIN, ROLES.SUPER_ADMIN]), controller.deleteCategory);
+router.delete('/:id', authWithPermission('categories'), controller.deleteCategory);
 
 export default router;

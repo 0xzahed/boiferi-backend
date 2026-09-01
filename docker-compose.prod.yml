@@ -10,6 +10,7 @@ services:
     volumes:
       - ./nginx/nginx.conf:/etc/nginx/conf.d/default.conf:ro
     depends_on:
+      - api-gateway
       - auth-service
       - user-service
       - book-service
@@ -19,6 +20,34 @@ services:
       - payment-service
       - review-service
       - notification-service
+    networks:
+      - boiferi-network
+
+  api-gateway:
+    build:
+      context: .
+      dockerfile: services/api-gateway/Dockerfile.prod
+    container_name: boiferi-api-gateway
+    restart: unless-stopped
+    environment:
+      - NODE_ENV=production
+      - PORT=3000
+      - AUTH_SERVICE_URL=http://auth-service:4001
+      - USER_SERVICE_URL=http://user-service:4002
+      - BOOK_SERVICE_URL=http://book-service:4003
+      - CATEGORY_SERVICE_URL=http://category-service:4004
+      - CART_SERVICE_URL=http://cart-service:4005
+      - ORDER_SERVICE_URL=http://order-service:4006
+      - PAYMENT_SERVICE_URL=http://payment-service:4007
+      - REVIEW_SERVICE_URL=http://review-service:4008
+      - NOTIFICATION_SERVICE_URL=http://notification-service:4009
+      - REDIS_HOST=redis
+      - REDIS_PORT=6379
+      - REDIS_PASSWORD=${REDIS_PASSWORD:-redis_secret}
+      - PUBLIC_URL=${PUBLIC_URL:-http://144.79.133.40:8080}
+      - LOG_LEVEL=${LOG_LEVEL:-info}
+    depends_on:
+      - auth-service
     networks:
       - boiferi-network
 

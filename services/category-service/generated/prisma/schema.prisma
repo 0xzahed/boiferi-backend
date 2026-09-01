@@ -1,0 +1,35 @@
+generator client {
+  provider = "prisma-client-js"
+  output   = "../generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model Category {
+  id           String     @id @default(uuid())
+  name         String
+  // Uniqueness is enforced only among active rows via a partial unique index
+  // (categories_slug_active_unique) created at the DB level. This allows
+  // soft-deleted categories (isActive = false) to free up their slug so the
+  // same slug can be reused by a new active category.
+  slug         String
+  description  String?
+  imageUrl     String?    @map("image_url")
+  icon         String?
+  gradient     Json?      @default("[\"#000\",\"#000\"]")
+  parentId     String?
+  parent       Category?  @relation("CategoryParent", fields: [parentId], references: [id])
+  children     Category[] @relation("CategoryParent")
+  isActive     Boolean    @default(true) @map("is_active")
+  displayOrder Int        @default(0) @map("display_order")
+  createdAt    DateTime   @default(now()) @map("created_at")
+  updatedAt    DateTime   @updatedAt @map("updated_at")
+
+  @@index([parentId])
+  @@index([slug])
+  @@index([isActive])
+  @@map("categories")
+}

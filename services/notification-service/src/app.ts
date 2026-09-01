@@ -3,17 +3,17 @@ import helmet from 'helmet';
 import cors from 'cors';
 import swaggerJsdoc from 'swagger-jsdoc';
 import swaggerUi from 'swagger-ui-express';
-import { requestLogger, errorHandler, rateLimiter, ApiResponse } from '@boiferi/shared';
+import { requestLogger, errorHandler, ApiResponse } from '@boiferi/shared';
 import notificationRoutes from './routes/notification.routes';
 import contactRoutes from './routes/contact.routes';
 import cmsRoutes from './routes/cms.routes';
 
 const app = express();
+app.set('trust proxy', true);
 app.use(helmet());
 app.use(cors());
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
-app.use(rateLimiter);
 app.use(requestLogger);
 
 const swaggerOptions = {

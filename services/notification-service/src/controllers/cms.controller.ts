@@ -32,4 +32,11 @@ export class CmsController {
       res.status(201).json(ApiResponse.success(media, 'Media created', 201));
     } catch (error) { next(error); }
   };
+
+  deleteMedia = async (req: Request, res: Response, next: NextFunction) => {
+    try {
+      await this.service.deleteMedia(req.params.id);
+      res.status(200).json(ApiResponse.success(null, 'Media deleted'));
+    } catch (error) { next(error); }
+  };
 }

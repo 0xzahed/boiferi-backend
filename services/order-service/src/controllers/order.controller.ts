@@ -17,7 +17,13 @@ export class OrderController {
   };
 
   createOrder = async (req: AuthenticatedRequest, res: Response, next: NextFunction) => {
-    try { res.status(201).json(ApiResponse.success(await this.service.createOrder(req.user!.userId, req.body), 'Order created', 201)); } catch (e) { next(e); }
+    try {
+      // Admins can place orders on behalf of a customer by passing userId in the body
+      const userId = (req.user!.role === 'ADMIN' || req.user!.role === 'SUPER_ADMIN') && req.body.userId
+        ? req.body.userId
+        : req.user!.userId;
+      res.status(201).json(ApiResponse.success(await this.service.createOrder(userId, req.body), 'Order created', 201));
+    } catch (e) { next(e); }
   };
 
   updateStatus = async (req: AuthenticatedRequest, res: Response, next: NextFunction) => {

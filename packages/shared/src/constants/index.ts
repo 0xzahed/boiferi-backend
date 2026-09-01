@@ -1,10 +1,41 @@
 export const ROLES = {
   SUPER_ADMIN: 'SUPER_ADMIN',
   ADMIN: 'ADMIN',
+  MODERATOR: 'MODERATOR',
   CUSTOMER: 'CUSTOMER'
 } as const;
 
 export type Role = (typeof ROLES)[keyof typeof ROLES];
+
+/**
+ * Granular permissions a MODERATOR can be granted.
+ * ADMIN / SUPER_ADMIN always have all permissions implicitly.
+ */
+export const PERMISSIONS = {
+  BOOKS: 'books',           // manage books (create/edit/delete)
+  CATEGORIES: 'categories', // manage categories
+  INVENTORY: 'inventory',   // manage inventory/stock
+  ORDERS: 'orders',         // view & update orders
+  USERS: 'users',           // view & manage users (cannot change roles)
+  REVIEWS: 'reviews',       // moderate reviews
+  COUPONS: 'coupons',       // manage coupons
+  NOTIFICATIONS: 'notifications', // send notifications
+  REPORTS: 'reports',       // view reports/analytics
+} as const;
+
+export type Permission = (typeof PERMISSIONS)[keyof typeof PERMISSIONS];
+
+export const ALL_PERMISSIONS: Permission[] = Object.values(PERMISSIONS);
+
+/** Check if a user has a given permission. ADMIN/SUPER_ADMIN always pass. */
+export function hasPermission(userRole: string | undefined, permission: string, userPermissions?: string[] | null): boolean {
+  if (!userRole) return false;
+  if (userRole === ROLES.ADMIN || userRole === ROLES.SUPER_ADMIN) return true;
+  if (userRole === ROLES.MODERATOR) {
+    return Array.isArray(userPermissions) && userPermissions.includes(permission);
+  }
+  return false;
+}
 
 export const ORDER_STATUS = {
   PENDING: 'PENDING',

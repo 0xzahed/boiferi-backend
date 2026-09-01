@@ -7,5 +7,6 @@ export const env = {
   PORT: parseInt(process.env.PORT || '4003', 10),
   DATABASE_URL: process.env.DATABASE_URL || '',
   AUTH_SERVICE_URL: process.env.AUTH_SERVICE_URL || 'http://localhost:4001',
+  CATEGORY_SERVICE_URL: process.env.CATEGORY_SERVICE_URL || 'http://localhost:4004',
   LOG_LEVEL: process.env.LOG_LEVEL || 'info'
 };

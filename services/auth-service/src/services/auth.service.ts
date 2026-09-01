@@ -20,15 +20,15 @@ export class AuthService {
   }
 
   async register(dto: RegisterDto, ipAddress?: string, userAgent?: string): Promise<AuthResponseDto> {
-    const existingUser = await this.repository.findUserByEmail(dto.email);
+    const existingUser = await this.repository.findUserByPhone(dto.phone);
     if (existingUser) {
-      throw new ConflictException('Email already registered');
+      throw new ConflictException('Phone number already registered');
     }
 
     const hashedPassword = await password.hash(dto.password);
     const user = await this.repository.createUser({
       name: dto.name,
-      email: dto.email,
+      email: dto.email || null,
       password: hashedPassword,
       phone: dto.phone,
       address: dto.address
@@ -46,9 +46,9 @@ export class AuthService {
   }
 
   async login(dto: LoginDto, ipAddress?: string, userAgent?: string): Promise<AuthResponseDto> {
-    const user = await this.repository.findUserByEmail(dto.email);
+    const user = await this.repository.findUserByPhone(dto.phone);
     if (!user) {
-      throw new UnauthorizedException('Invalid email or password');
+      throw new UnauthorizedException('Invalid phone number or password');
     }
 
     if (!user.isActive) {
@@ -57,7 +57,7 @@ export class AuthService {
 
     const isValidPassword = await password.compare(dto.password, user.password);
     if (!isValidPassword) {
-      throw new UnauthorizedException('Invalid email or password');
+      throw new UnauthorizedException('Invalid phone number or password');
     }
 
     await this.repository.updateUser(user.id, { lastLoginAt: new Date() });
@@ -168,12 +168,12 @@ export class AuthService {
   async getUserById(userId: string) {
     const user = await this.repository.findUserById(userId);
     if (!user) throw new NotFoundException('User not found');
-    return { id: user.id, name: user.name, email: user.email, phone: user.phone, address: user.address, role: user.role, isActive: user.isActive, isEmailVerified: user.isEmailVerified, createdAt: user.createdAt };
+    return { id: user.id, name: user.name, email: user.email, phone: user.phone, address: user.address, role: user.role, permissions: user.permissions ?? null, isActive: user.isActive, isEmailVerified: user.isEmailVerified, createdAt: user.createdAt };
   }
 
   async listUsers() {
     const users = await this.repository.findAllUsers();
-    return users.map(u => ({ id: u.id, name: u.name, email: u.email, phone: u.phone, address: u.address, role: u.role, isActive: u.isActive, isEmailVerified: u.isEmailVerified, createdAt: u.createdAt }));
+    return users.map(u => ({ id: u.id, name: u.name, email: u.email, phone: u.phone, address: u.address, role: u.role, permissions: u.permissions ?? null, isActive: u.isActive, isEmailVerified: u.isEmailVerified, createdAt: u.createdAt }));
   }
 
   async updateUser(userId: string, data: any) {
@@ -198,8 +198,10 @@ export class AuthService {
         valid: true,
         user: {
           userId: user.id,
+          name: user.name,
           email: user.email,
-          role: user.role
+          role: user.role,
+          permissions: user.permissions ?? null
         }
       };
     } catch {
@@ -212,7 +214,8 @@ export class AuthService {
       userId: user.id,
       name: user.name,
       email: user.email,
-      role: user.role
+      role: user.role,
+      permissions: user.permissions ?? null
     });
 
     const refreshTokenString = jwt.generateRefreshToken({
@@ -238,8 +241,26 @@ export class AuthService {
         id: user.id,
         name: user.name,
         email: user.email,
-        role: user.role
+        role: user.role,
+        permissions: user.permissions ?? null
       }
     };
+  }
+
+  async sendOtp(email: string, phone?: string): Promise<void> {
+    const code = Math.floor(100000 + Math.random() * 900000).toString();
+    const expiresAt = new Date(Date.now() + 5 * 60 * 1000); // 5 minutes
+
+    await this.repository.createOtp({ email, phone, code, expiresAt });
+    logger.info(`OTP generated for ${email}: ${code}`);
+  }
+
+  async verifyOtp(email: string, code: string): Promise<boolean> {
+    const otp = await this.repository.findValidOtp(email, code);
+    if (!otp) {
+      throw new BadRequestException('Invalid or expired OTP');
+    }
+    await this.repository.markOtpUsed(otp.id);
+    return true;
   }
 }

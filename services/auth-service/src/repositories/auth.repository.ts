@@ -6,16 +6,20 @@ export class AuthRepository {
     return prisma.user.findUnique({ where: { email } });
   }
 
+  async findUserByPhone(phone: string): Promise<User | null> {
+    return prisma.user.findUnique({ where: { phone } });
+  }
+
   async findUserById(id: string): Promise<User | null> {
     return prisma.user.findUnique({ where: { id } });
   }
 
-  async createUser(data: { name: string; email: string; password: string; phone?: string; address?: string; role?: string }): Promise<User> {
+  async createUser(data: { name: string; email?: string | null; password: string; phone: string; address?: string; role?: string }): Promise<User> {
     return prisma.user.create({ data: data as any });
   }
 
   async updateUser(id: string, data: Partial<User>): Promise<User> {
-    return prisma.user.update({ where: { id }, data });
+    return prisma.user.update({ where: { id }, data: data as any });
   }
 
   async createRefreshToken(data: {
@@ -71,5 +75,25 @@ export class AuthRepository {
     userAgent?: string;
   }): Promise<AuditLog> {
     return prisma.auditLog.create({ data });
+  }
+
+  async createOtp(data: { email: string; phone?: string; code: string; expiresAt: Date }): Promise<any> {
+    return prisma.otp.create({ data });
+  }
+
+  async findValidOtp(email: string, code: string): Promise<any | null> {
+    return prisma.otp.findFirst({
+      where: {
+        email,
+        code,
+        used: false,
+        expiresAt: { gt: new Date() }
+      },
+      orderBy: { createdAt: 'desc' }
+    });
+  }
+
+  async markOtpUsed(id: string): Promise<any> {
+    return prisma.otp.update({ where: { id }, data: { used: true } });
   }
 }

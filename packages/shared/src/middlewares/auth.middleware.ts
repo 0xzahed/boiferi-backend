@@ -2,9 +2,10 @@ import { Request, Response, NextFunction } from 'express';
 import { jwt, TokenPayload } from '../utils/jwt';
 import { UnauthorizedException, ForbiddenException } from '../exceptions/http.exception';
 import { httpClient } from '../utils/http-client';
+import { ROLES, hasPermission } from '../constants';
 
 export interface AuthenticatedRequest extends Request {
-  user?: TokenPayload;
+  user?: TokenPayload & { permissions?: string[] | null };
 }
 
 export function authMiddleware(allowedRoles?: string[]) {
@@ -22,16 +23,18 @@ export function authMiddleware(allowedRoles?: string[]) {
       const authServiceUrl = process.env.AUTH_SERVICE_URL;
       if (authServiceUrl) {
         try {
-          const response = await httpClient.post<{ valid: boolean; user: TokenPayload }>(
+          const response = await httpClient.post<{ valid: boolean; user: TokenPayload & { permissions?: string[] | null } }>(
             `${authServiceUrl}/api/v1/auth/verify`,
             { token }
           );
 
-          if (!response.valid) {
+          const verified = (response as any).data ?? response;
+
+          if (!verified.valid) {
             throw new UnauthorizedException('Invalid token');
           }
 
-          req.user = response.user;
+          req.user = verified.user;
         } catch (error: any) {
           if (error.response?.status === 401) {
             throw new UnauthorizedException('Invalid or expired token');
@@ -54,4 +57,35 @@ export function authMiddleware(allowedRoles?: string[]) {
       next(error);
     }
   };
+}
+
+/**
+ * Middleware that checks for a granular permission.
+ * ADMIN / SUPER_ADMIN always pass. MODERATOR must have the permission in its list.
+ * Must be used AFTER authMiddleware.
+ */
+export function permissionMiddleware(permission: string) {
+  return (req: AuthenticatedRequest, _res: Response, next: NextFunction): void => {
+    try {
+      if (!req.user) {
+        throw new UnauthorizedException('Authentication required');
+      }
+      const role = req.user.role;
+      const perms = (req.user as any).permissions;
+      if (!hasPermission(role, permission, perms)) {
+        throw new ForbiddenException(`You do not have the '${permission}' permission`);
+      }
+      next();
+    } catch (error) {
+      next(error);
+    }
+  };
+}
+
+/**
+ * Convenience: auth + permission check in one.
+ * Allowed roles default to [ADMIN, SUPER_ADMIN, MODERATOR] (moderator needs the permission).
+ */
+export function authWithPermission(permission: string, allowedRoles: string[] = [ROLES.ADMIN, ROLES.SUPER_ADMIN, ROLES.MODERATOR]) {
+  return [authMiddleware(allowedRoles), permissionMiddleware(permission)];
 }

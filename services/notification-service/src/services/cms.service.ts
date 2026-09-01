@@ -21,4 +21,8 @@ export class CmsService {
   async createMedia(data: any) {
     return this.repository.createMedia(data);
   }
+
+  async deleteMedia(id: string) {
+    return this.repository.deleteMedia(id);
+  }
 }

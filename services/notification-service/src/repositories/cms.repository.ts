@@ -20,4 +20,8 @@ export class CmsRepository {
   async createMedia(data: any) {
     return prisma.media.create({ data });
   }
+
+  async deleteMedia(id: string) {
+    return prisma.media.delete({ where: { id } });
+  }
 }

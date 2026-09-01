@@ -1,4 +1,3 @@
-import { validateRequest } from '@boiferi/shared';
 import { loginSchema, registerSchema } from '../validators/auth.validator';
 
 describe('Auth Validators', () => {

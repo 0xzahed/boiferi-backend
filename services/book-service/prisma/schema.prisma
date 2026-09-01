@@ -12,7 +12,7 @@ model Book {
   id              String   @id @default(uuid())
   title           String
   subtitle        String?
-  isbn            String   @unique
+  isbn            String?  @unique
   description     String?
   longDescription String?  @map("long_description")
   price           Decimal  @db.Decimal(10, 2)
@@ -25,6 +25,7 @@ model Book {
   publisherName   String?  @map("publisher_name")
   publishYear     Int?     @map("publish_year")
   coverImage      String?  @map("cover_image")
+  pdfUrl          String?  @map("pdf_url")
   coverColors     Json?    @map("cover_colors") @default("[\"#000\",\"#000\"]")
   tags            Json?    @default("[]")
   formats         Json?    @default("[\"Paperback\"]")

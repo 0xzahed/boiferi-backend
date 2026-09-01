@@ -1,7 +1,7 @@
 import express, { Request, Response } from 'express';
 import helmet from 'helmet';
 import cors from 'cors';
-import swaggerJsdoc from 'swagger-jsdoc';
+import { openapiPaths, openapiTags } from './docs/openapi.spec';
 import swaggerUi from 'swagger-ui-express';
 import { createProxyMiddleware, Options } from 'http-proxy-middleware';
 import type { ClientRequest, IncomingMessage, ServerResponse } from 'http';
@@ -17,39 +17,59 @@ import { serviceConfig } from './configs/services';
 
 const app = express();
 
-app.use(helmet());
+// Behind two reverse proxies (host nginx → backend nginx → api-gateway), so
+// trust the X-Forwarded-For chain to determine the real client IP for
+// rate limiting. 'all' is safe here because the gateway is not directly
+// exposed to the internet.
+app.set('trust proxy', true);
+
+app.use((req, res, next) => {
+  if (req.path.startsWith('/docs')) {
+    return helmet({ contentSecurityPolicy: false })(req, res, next);
+  }
+  return helmet()(req, res, next);
+});
 app.use(cors());
-app.use(express.json());
-app.use(express.urlencoded({ extended: true }));
+
+// Skip body parsing for proxied API routes — http-proxy-middleware needs the raw stream
+app.use((req, res, next) => {
+  if (req.path.startsWith('/api/v1/')) {
+    return next();
+  }
+  express.json()(req, res, next);
+});
+app.use((req, res, next) => {
+  if (req.path.startsWith('/api/v1/')) {
+    return next();
+  }
+  express.urlencoded({ extended: true })(req, res, next);
+});
 app.use(rateLimiter);
 app.use(requestLogger);
 
-const swaggerOptions = {
-  definition: {
-    openapi: '3.0.0',
-    info: {
-      title: 'Boiferi API Gateway',
-      version: '1.0.0',
-      description: 'Central API Gateway for Boiferi Microservices'
-    },
-    servers: [
-      { url: 'http://localhost:8080/api/v1' }
-    ],
-    components: {
-      securitySchemes: {
-        bearerAuth: {
-          type: 'http',
-          scheme: 'bearer',
-          bearerFormat: 'JWT'
-        }
+const specs = {
+  openapi: '3.0.0',
+  info: {
+    title: 'Boiferi API Gateway',
+    version: '1.0.0',
+    description: 'Central API Gateway for Boiferi Microservices'
+  },
+  servers: [
+    { url: `${process.env.PUBLIC_URL || 'http://localhost:8080'}/api/v1` }
+  ],
+  tags: openapiTags,
+  components: {
+    securitySchemes: {
+      bearerAuth: {
+        type: 'http',
+        scheme: 'bearer',
+        bearerFormat: 'JWT'
       }
     }
   },
-  apis: ['./src/**/*.ts', './src/docs/openapi.paths.ts']
+  paths: openapiPaths
 };
-
-const specs = swaggerJsdoc(swaggerOptions);
-app.use('/docs', swaggerUi.serve, swaggerUi.setup(specs));
+app.use('/docs', swaggerUi.serve, swaggerUi.setup(specs, { customCss: '' }));
 
 /**
  * @swagger
@@ -88,6 +108,7 @@ Object.entries(serviceConfig).forEach(([name, config]) => {
   const proxyOptions: Options = {
     target: config.target,
     changeOrigin: config.changeOrigin,
+    pathFilter: config.path,
     on: {
       error: (err: Error, _req: IncomingMessage, res: ServerResponse<IncomingMessage> | Socket) => {
         logger.error(`Proxy error for ${name}: ${err.message}`);
@@ -104,7 +125,7 @@ Object.entries(serviceConfig).forEach(([name, config]) => {
     }
   };
 
-  app.use(config.path, createProxyMiddleware(proxyOptions));
+  app.use(createProxyMiddleware(proxyOptions));
 });
 
 // 404 handler

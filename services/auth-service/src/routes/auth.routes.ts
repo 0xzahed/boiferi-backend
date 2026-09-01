@@ -1,13 +1,15 @@
 import { Router } from 'express';
+import Joi from 'joi';
 import { AuthController } from '../controllers/auth.controller';
-import { validateRequest, authMiddleware, ROLES } from '@boiferi/shared';
+import { validateRequest, authMiddleware, ROLES, authWithPermission } from '@boiferi/shared';
 import {
   registerSchema,
   loginSchema,
   refreshTokenSchema,
   changePasswordSchema,
   forgotPasswordSchema,
-  resetPasswordSchema
+  resetPasswordSchema,
+  adminUpdateUserSchema
 } from '../validators/auth.validator';
 
 const router = Router();
@@ -191,6 +193,29 @@ router.get('/me', authMiddleware(), controller.getMe);
 
 /**
  * @swagger
+ * /api/v1/auth/me:
+ *   put:
+ *     summary: Update current user profile (name, email)
+ *     tags: [Auth]
+ *     security:
+ *       - bearerAuth: []
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             type: object
+ *             properties:
+ *               name: { type: string }
+ *               email: { type: string, format: email }
+ *     responses:
+ *       200: { description: Profile updated }
+ *       401: { description: Unauthorized }
+ */
+router.put('/me', authMiddleware(), controller.updateMe);
+
+/**
+ * @swagger
  * /api/v1/auth/admin/users:
  *   get:
  *     summary: List all users (admin)
@@ -201,7 +226,7 @@ router.get('/me', authMiddleware(), controller.getMe);
  *       200: { description: Users list returned }
  *       401: { description: Unauthorized }
  */
-router.get('/admin/users', authMiddleware([ROLES.ADMIN, ROLES.SUPER_ADMIN]), controller.listUsers);
+router.get('/admin/users', authWithPermission("users"), controller.listUsers);
 
 /**
  * @swagger
@@ -220,7 +245,7 @@ router.get('/admin/users', authMiddleware([ROLES.ADMIN, ROLES.SUPER_ADMIN]), con
  *       200: { description: User returned }
  *       401: { description: Unauthorized }
  */
-router.get('/admin/users/:id', authMiddleware([ROLES.ADMIN, ROLES.SUPER_ADMIN]), controller.getUser);
+router.get('/admin/users/:id', authWithPermission("users"), controller.getUser);
 
 /**
  * @swagger
@@ -248,7 +273,7 @@ router.get('/admin/users/:id', authMiddleware([ROLES.ADMIN, ROLES.SUPER_ADMIN]),
  *       200: { description: User updated }
  *       401: { description: Unauthorized }
  */
-router.patch('/admin/users/:id', authMiddleware([ROLES.ADMIN, ROLES.SUPER_ADMIN]), controller.updateUser);
+router.patch('/admin/users/:id', authMiddleware([ROLES.ADMIN, ROLES.SUPER_ADMIN]), validateRequest({ body: adminUpdateUserSchema }), controller.updateUser);
 
 /**
  * @swagger
@@ -275,6 +300,47 @@ router.patch('/admin/users/:id', authMiddleware([ROLES.ADMIN, ROLES.SUPER_ADMIN]
  *       200: { description: Status updated }
  *       401: { description: Unauthorized }
  */
-router.patch('/admin/users/:id/status', authMiddleware([ROLES.ADMIN, ROLES.SUPER_ADMIN]), controller.toggleStatus);
+router.patch('/admin/users/:id/status', authWithPermission("users"), controller.toggleStatus);
+
+/**
+ * @swagger
+ * /api/v1/auth/send-otp:
+ *   post:
+ *     summary: Send OTP to email/phone
+ *     tags: [Auth]
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             type: object
+ *             properties:
+ *               email: { type: string, format: email }
+ *               phone: { type: string }
+ *     responses:
+ *       200: { description: OTP sent }
+ */
+router.post('/send-otp', validateRequest({ body: Joi.object({ email: Joi.string().email().required(), phone: Joi.string().optional() }) }), controller.sendOtp);
+
+/**
+ * @swagger
+ * /api/v1/auth/verify-otp:
+ *   post:
+ *     summary: Verify OTP code
+ *     tags: [Auth]
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             type: object
+ *             properties:
+ *               email: { type: string, format: email }
+ *               otp: { type: string }
+ *     responses:
+ *       200: { description: OTP verified }
+ *       400: { description: Invalid or expired OTP }
+ */
+router.post('/verify-otp', validateRequest({ body: Joi.object({ email: Joi.string().email().required(), otp: Joi.string().required() }) }), controller.verifyOtp);
 
 export default router;

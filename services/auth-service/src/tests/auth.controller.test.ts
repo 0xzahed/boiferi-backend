@@ -11,7 +11,7 @@ describe('AuthController Integration', () => {
     it('should return 400 for invalid email', async () => {
       const res = await request(app)
         .post('/api/v1/auth/register')
-        .send({ email: 'invalid', password: 'short' });
+        .send({ name: 'Test', email: 'invalid', password: 'Password123!', confirmPassword: 'Password123!' });
 
       expect(res.status).toBe(400);
     });
@@ -20,10 +20,10 @@ describe('AuthController Integration', () => {
       const res = await request(app)
         .post('/api/v1/auth/register')
         .send({
+          name: 'Integration Test',
           email: 'integration@test.com',
           password: 'Password123!',
-          firstName: 'Integration',
-          lastName: 'Test'
+          confirmPassword: 'Password123!'
         });
 
       // May be 201 or 409 depending on test isolation

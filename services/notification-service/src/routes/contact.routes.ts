@@ -1,6 +1,6 @@
 import { Router } from 'express';
 import { ContactController } from '../controllers/contact.controller';
-import { authMiddleware, ROLES, validateRequest } from '@boiferi/shared';
+import { validateRequest, authWithPermission } from '@boiferi/shared';
 import Joi from 'joi';
 
 const router = Router();
@@ -48,7 +48,7 @@ router.post('/', validateRequest({ body: contactSchema }), controller.submitCont
  *       200: { description: Contacts list returned }
  *       401: { description: Unauthorized }
  */
-router.get('/', authMiddleware([ROLES.ADMIN, ROLES.SUPER_ADMIN]), controller.listContacts);
+router.get('/', authWithPermission('notifications'), controller.listContacts);
 
 /**
  * @swagger
@@ -67,6 +67,6 @@ router.get('/', authMiddleware([ROLES.ADMIN, ROLES.SUPER_ADMIN]), controller.lis
  *       200: { description: Marked as read }
  *       401: { description: Unauthorized }
  */
-router.patch('/:id/read', authMiddleware([ROLES.ADMIN, ROLES.SUPER_ADMIN]), controller.markAsRead);
+router.patch('/:id/read', authWithPermission('notifications'), controller.markAsRead);
 
 export default router;

@@ -52,4 +52,8 @@ export class UserRepository {
   async deleteWishlistItem(userId: string, bookId: string) {
     return prisma.wishlist.delete({ where: { userId_bookId: { userId, bookId } } });
   }
+
+  async updatePreferences(id: string, preferences: any) {
+    return prisma.userProfile.update({ where: { id }, data: { preferences } });
+  }
 }

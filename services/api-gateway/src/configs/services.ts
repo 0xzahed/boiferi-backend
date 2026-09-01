@@ -53,5 +53,10 @@ export const serviceConfig = {
     target: process.env.NOTIFICATION_SERVICE_URL || 'http://localhost:4009',
     path: '/api/v1/cms',
     changeOrigin: true
+  },
+  uploads: {
+    target: process.env.BOOK_SERVICE_URL || 'http://localhost:4003',
+    path: '/uploads',
+    changeOrigin: true
   }
 };

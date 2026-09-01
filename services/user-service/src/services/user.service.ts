@@ -16,12 +16,31 @@ export class UserService {
     return profile;
   }
 
+  async getPreferences(userId: string) {
+    const profile = await this.getProfile(userId);
+    return (profile as any).preferences || {};
+  }
+
+  async updatePreferences(userId: string, data: any) {
+    const profile = await this.getProfile(userId);
+    const currentPrefs = ((profile as any).preferences as Record<string, any>) || {};
+    const newPrefs = { ...currentPrefs, ...data };
+    return this.repository.updatePreferences(profile.id, newPrefs);
+  }
+
   async updateProfile(userId: string, data: any) {
+    // Split `name` into firstName/lastName (UserProfile has no `name` field)
+    const { name, email, ...profileData } = data;
+    if (name && !profileData.firstName && !profileData.lastName) {
+      const parts = String(name).trim().split(/\s+/);
+      profileData.firstName = parts[0] ?? '';
+      profileData.lastName = parts.slice(1).join(' ') || null;
+    }
     const profile = await this.repository.findProfileByUserId(userId);
     if (!profile) {
-      return await this.repository.createProfile({ userId, ...data });
+      return await this.repository.createProfile({ userId, ...profileData });
     }
-    return await this.repository.updateProfile(profile.id, data);
+    return await this.repository.updateProfile(profile.id, profileData);
   }
 
   async getAddresses(userId: string) {

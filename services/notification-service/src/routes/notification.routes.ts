@@ -1,6 +1,6 @@
 import { Router } from 'express';
 import { NotificationController } from '../controllers/notification.controller';
-import { authMiddleware, ROLES, validateRequest } from '@boiferi/shared';
+import { authMiddleware, validateRequest, authWithPermission } from '@boiferi/shared';
 import Joi from 'joi';
 
 const router = Router();
@@ -67,7 +67,7 @@ router.patch('/:id/read', authMiddleware(), controller.markAsRead);
  *       200: { description: Email sent }
  *       401: { description: Unauthorized }
  */
-router.post('/email', authMiddleware([ROLES.ADMIN, ROLES.SUPER_ADMIN]), validateRequest({ body: emailSchema }), controller.sendEmail);
+router.post('/email', authWithPermission('notifications'), validateRequest({ body: emailSchema }), controller.sendEmail);
 /**
  * @swagger
  * /api/v1/notifications/send:

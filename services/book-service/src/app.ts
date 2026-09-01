@@ -3,15 +3,16 @@ import helmet from 'helmet';
 import cors from 'cors';
 import swaggerJsdoc from 'swagger-jsdoc';
 import swaggerUi from 'swagger-ui-express';
-import { requestLogger, errorHandler, rateLimiter, ApiResponse } from '@boiferi/shared';
+import { requestLogger, errorHandler, ApiResponse } from '@boiferi/shared';
 import bookRoutes from './routes/book.routes';
 
 const app = express();
+app.set('trust proxy', true);
 app.use(helmet());
 app.use(cors());
-app.use(express.json());
-app.use(express.urlencoded({ extended: true }));
-app.use(rateLimiter);
+app.use(express.json({ limit: '20mb' }));
+app.use(express.urlencoded({ extended: true, limit: '20mb' }));
+app.use('/uploads', express.static(process.env.UPLOAD_DIR || '/app/uploads'));
 app.use(requestLogger);
 
 const swaggerOptions = {

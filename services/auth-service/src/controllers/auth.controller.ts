@@ -91,6 +91,20 @@ export class AuthController {
     }
   };
 
+  updateMe = async (req: AuthenticatedRequest, res: Response, next: NextFunction): Promise<void> => {
+    try {
+      // Only allow name and email updates for self
+      const { name, email } = req.body;
+      const updateData: any = {};
+      if (typeof name === 'string') updateData.name = name;
+      if (typeof email === 'string') updateData.email = email || null;
+      const user = await this.service.updateUser(req.user!.userId, updateData);
+      res.status(200).json(ApiResponse.success(user, 'Profile updated successfully'));
+    } catch (error) {
+      next(error);
+    }
+  };
+
   listUsers = async (_req: Request, res: Response, next: NextFunction): Promise<void> => {
     try {
       const users = await this.service.listUsers();
@@ -122,6 +136,24 @@ export class AuthController {
     try {
       await this.service.toggleUserStatus(req.params.id, req.body.isActive);
       res.status(200).json(ApiResponse.success(null, 'User status updated'));
+    } catch (error) {
+      next(error);
+    }
+  };
+
+  sendOtp = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
+    try {
+      await this.service.sendOtp(req.body.email, req.body.phone);
+      res.status(200).json(ApiResponse.success(null, 'OTP sent successfully'));
+    } catch (error) {
+      next(error);
+    }
+  };
+
+  verifyOtp = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
+    try {
+      const verified = await this.service.verifyOtp(req.body.email, req.body.otp);
+      res.status(200).json(ApiResponse.success({ verified }, 'OTP verified'));
     } catch (error) {
       next(error);
     }

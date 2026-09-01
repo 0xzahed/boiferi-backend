@@ -1,25 +1,10 @@
 import { Router } from 'express';
 import { BookController } from '../controllers/book.controller';
-import { authMiddleware, ROLES, validateRequest } from '@boiferi/shared';
-import Joi from 'joi';
+import { authWithPermission } from '@boiferi/shared';
+import { upload } from '../utils/upload';
 
 const router = Router();
 const controller = new BookController();
-
-const bookSchema = Joi.object({
-  title: Joi.string().required(),
-  isbn: Joi.string().required(),
-  description: Joi.string().optional(),
-  price: Joi.number().positive().required(),
-  comparePrice: Joi.number().positive().optional(),
-  stock: Joi.number().integer().min(0).optional(),
-  pages: Joi.number().integer().optional(),
-  language: Joi.string().optional(),
-  authorId: Joi.string().required(),
-  publisherId: Joi.string().required(),
-  categoryId: Joi.string().required(),
-  isFeatured: Joi.boolean().optional()
-});
 
 /**
  * @swagger
@@ -31,6 +16,32 @@ const bookSchema = Joi.object({
  *       200: { description: Books list returned }
  */
 router.get('/', controller.listBooks);
+/**
+ * @swagger
+ * /api/v1/books/admin:
+ *   get:
+ *     summary: List all books for admin (includes inactive)
+ *     tags: [Books]
+ *     security:
+ *       - bearerAuth: []
+ *     parameters:
+ *       - in: query
+ *         name: page
+ *         schema: { type: integer, default: 1 }
+ *       - in: query
+ *         name: limit
+ *         schema: { type: integer, default: 20 }
+ *       - in: query
+ *         name: search
+ *         schema: { type: string }
+ *       - in: query
+ *         name: category
+ *         schema: { type: string }
+ *     responses:
+ *       200: { description: Books list returned }
+ *       401: { description: Unauthorized }
+ */
+router.get('/admin', authWithPermission('books'), controller.adminListBooks);
 /**
  * @swagger
  * /api/v1/books/search:
@@ -46,6 +57,26 @@ router.get('/', controller.listBooks);
  *       200: { description: Search results returned }
  */
 router.get('/search', controller.searchBooks);
+/**
+ * @swagger
+ * /api/v1/books/authors:
+ *   get:
+ *     summary: List all authors
+ *     tags: [Books]
+ *     responses:
+ *       200: { description: Authors list returned }
+ */
+router.get('/authors', controller.listAuthors);
+/**
+ * @swagger
+ * /api/v1/books/publishers:
+ *   get:
+ *     summary: List all publishers
+ *     tags: [Books]
+ *     responses:
+ *       200: { description: Publishers list returned }
+ */
+router.get('/publishers', controller.listPublishers);
 /**
  * @swagger
  * /api/v1/books/{id}:
@@ -93,7 +124,7 @@ router.get('/:id', controller.getBook);
  *       201: { description: Book created }
  *       401: { description: Unauthorized }
  */
-router.post('/', authMiddleware([ROLES.ADMIN, ROLES.SUPER_ADMIN]), validateRequest({ body: bookSchema }), controller.createBook);
+router.post('/', authWithPermission('books'), upload.fields([{ name: 'coverImage', maxCount: 1 }, { name: 'pdf', maxCount: 1 }]), controller.createBook);
 /**
  * @swagger
  * /api/v1/books/{id}:
@@ -130,7 +161,7 @@ router.post('/', authMiddleware([ROLES.ADMIN, ROLES.SUPER_ADMIN]), validateReque
  *       200: { description: Book updated }
  *       401: { description: Unauthorized }
  */
-router.put('/:id', authMiddleware([ROLES.ADMIN, ROLES.SUPER_ADMIN]), validateRequest({ body: bookSchema }), controller.updateBook);
+router.put('/:id', authWithPermission('books'), upload.fields([{ name: 'coverImage', maxCount: 1 }, { name: 'pdf', maxCount: 1 }]), controller.updateBook);
 /**
  * @swagger
  * /api/v1/books/{id}:
@@ -148,7 +179,37 @@ router.put('/:id', authMiddleware([ROLES.ADMIN, ROLES.SUPER_ADMIN]), validateReq
  *       200: { description: Book deleted }
  *       401: { description: Unauthorized }
  */
-router.delete('/:id', authMiddleware([ROLES.ADMIN, ROLES.SUPER_ADMIN]), controller.deleteBook);
+router.delete('/:id', authWithPermission('books'), controller.deleteBook);
+
+/**
+ * @swagger
+ * /api/v1/books/{id}/stock:
+ *   patch:
+ *     summary: Update book stock/inventory
+ *     tags: [Books]
+ *     security:
+ *       - bearerAuth: []
+ *     parameters:
+ *       - in: path
+ *         name: id
+ *         schema: { type: string }
+ *         required: true
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             type: object
+ *             properties:
+ *               quantity: { type: integer, required: true }
+ *               lowStockThreshold: { type: integer }
+ *     responses:
+ *       200: { description: Stock updated }
+ *       400: { description: Invalid quantity }
+ *       401: { description: Unauthorized }
+ *       404: { description: Book not found }
+ */
+router.patch('/:id/stock', authWithPermission('books'), controller.updateStock);
 
 /**
  * @swagger
@@ -170,16 +231,6 @@ router.get('/:id/similar', controller.getSimilarBooks);
 /**
  * @swagger
  * /api/v1/books/authors:
- *   get:
- *     summary: List all authors
- *     tags: [Books]
- *     responses:
- *       200: { description: Authors list returned }
- */
-router.get('/authors', controller.listAuthors);
-/**
- * @swagger
- * /api/v1/books/authors:
  *   post:
  *     summary: Create a new author
  *     tags: [Books]
@@ -189,17 +240,7 @@ router.get('/authors', controller.listAuthors);
  *       201: { description: Author created }
  *       401: { description: Unauthorized }
  */
-router.post('/authors', authMiddleware([ROLES.ADMIN, ROLES.SUPER_ADMIN]), controller.createAuthor);
-/**
- * @swagger
- * /api/v1/books/publishers:
- *   get:
- *     summary: List all publishers
- *     tags: [Books]
- *     responses:
- *       200: { description: Publishers list returned }
- */
-router.get('/publishers', controller.listPublishers);
+router.post('/authors', authWithPermission('books'), controller.createAuthor);
 /**
  * @swagger
  * /api/v1/books/publishers:
@@ -212,6 +253,31 @@ router.get('/publishers', controller.listPublishers);
  *       201: { description: Publisher created }
  *       401: { description: Unauthorized }
  */
-router.post('/publishers', authMiddleware([ROLES.ADMIN, ROLES.SUPER_ADMIN]), controller.createPublisher);
+router.post('/publishers', authWithPermission('books'), controller.createPublisher);
+
+/**
+ * @swagger
+ * /api/v1/books/{id}/adjust-stock:
+ *   post:
+ *     summary: Internal endpoint to adjust stock by delta (for inter-service use)
+ *     tags: [Books]
+ *     parameters:
+ *       - in: path
+ *         name: id
+ *         schema: { type: string }
+ *         required: true
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             type: object
+ *             properties:
+ *               delta: { type: integer, required: true }
+ *     responses:
+ *       200: { description: Stock adjusted }
+ *       404: { description: Book not found }
+ */
+router.post('/:id/adjust-stock', controller.adjustStock);
 
 export default router;

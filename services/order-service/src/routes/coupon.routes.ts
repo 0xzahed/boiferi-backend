@@ -1,6 +1,6 @@
 import { Router } from 'express';
 import { CouponController } from '../controllers/coupon.controller';
-import { authMiddleware, ROLES, validateRequest } from '@boiferi/shared';
+import { validateRequest, authWithPermission } from '@boiferi/shared';
 import Joi from 'joi';
 
 const router = Router();
@@ -49,7 +49,7 @@ router.post('/validate', validateRequest({ body: Joi.object({ code: Joi.string()
  *       200: { description: Coupons list returned }
  *       401: { description: Unauthorized }
  */
-router.get('/admin/coupons', authMiddleware([ROLES.ADMIN, ROLES.SUPER_ADMIN]), controller.listCoupons);
+router.get('/admin/coupons', authWithPermission('coupons'), controller.listCoupons);
 
 /**
  * @swagger
@@ -77,7 +77,7 @@ router.get('/admin/coupons', authMiddleware([ROLES.ADMIN, ROLES.SUPER_ADMIN]), c
  *       201: { description: Coupon created }
  *       401: { description: Unauthorized }
  */
-router.post('/admin/coupons', authMiddleware([ROLES.ADMIN, ROLES.SUPER_ADMIN]), validateRequest({ body: couponSchema }), controller.createCoupon);
+router.post('/admin/coupons', authWithPermission('coupons'), validateRequest({ body: couponSchema }), controller.createCoupon);
 
 /**
  * @swagger
@@ -110,7 +110,7 @@ router.post('/admin/coupons', authMiddleware([ROLES.ADMIN, ROLES.SUPER_ADMIN]), 
  *       200: { description: Coupon updated }
  *       401: { description: Unauthorized }
  */
-router.put('/admin/coupons/:id', authMiddleware([ROLES.ADMIN, ROLES.SUPER_ADMIN]), validateRequest({ body: couponSchema }), controller.updateCoupon);
+router.put('/admin/coupons/:id', authWithPermission('coupons'), validateRequest({ body: couponSchema }), controller.updateCoupon);
 
 /**
  * @swagger
@@ -129,6 +129,6 @@ router.put('/admin/coupons/:id', authMiddleware([ROLES.ADMIN, ROLES.SUPER_ADMIN]
  *       200: { description: Coupon deleted }
  *       401: { description: Unauthorized }
  */
-router.delete('/admin/coupons/:id', authMiddleware([ROLES.ADMIN, ROLES.SUPER_ADMIN]), controller.deleteCoupon);
+router.delete('/admin/coupons/:id', authWithPermission('coupons'), controller.deleteCoupon);
 
 export default router;

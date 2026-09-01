@@ -29,8 +29,10 @@ services:
     container_name: boiferi-redis
     restart: unless-stopped
     command: redis-server --requirepass ${REDIS_PASSWORD:-redis_secret}
-    ports:
-      - "6380:6379"
+    # No host port mapping — redis is only accessed internally by services
+    # via the docker network. Mapping 6380 conflicts with other projects.
+    expose:
+      - "6379"
     volumes:
       - redis_data:/data
     networks:
@@ -71,7 +73,8 @@ services:
       - RATE_LIMIT_MAX_REQUESTS=${RATE_LIMIT_MAX_REQUESTS:-100}
       - LOG_LEVEL=${LOG_LEVEL:-info}
     volumes:
-      - ./packages:/app/packages:ro
+      - ./packages:/app/packages
+      - /app/packages/shared/dist
       - ./services/api-gateway:/app/services/api-gateway
       - /app/services/api-gateway/node_modules
     depends_on:
@@ -103,7 +106,8 @@ services:
       - JWT_REFRESH_EXPIRATION=${JWT_REFRESH_EXPIRATION:-7d}
       - LOG_LEVEL=${LOG_LEVEL:-info}
     volumes:
-      - ./packages:/app/packages:ro
+      - ./packages:/app/packages
+      - /app/packages/shared/dist
       - ./services/auth-service:/app/services/auth-service
       - /app/services/auth-service/node_modules
     depends_on:
@@ -133,9 +137,14 @@ services:
       - REDIS_PORT=6379
       - REDIS_PASSWORD=${REDIS_PASSWORD:-redis_secret}
       - AUTH_SERVICE_URL=${AUTH_SERVICE_URL}
+      - JWT_ACCESS_SECRET=${JWT_ACCESS_SECRET}
+      - JWT_REFRESH_SECRET=${JWT_REFRESH_SECRET}
+      - JWT_ACCESS_EXPIRATION=${JWT_ACCESS_EXPIRATION:-15m}
+      - JWT_REFRESH_EXPIRATION=${JWT_REFRESH_EXPIRATION:-7d}
       - LOG_LEVEL=${LOG_LEVEL:-info}
     volumes:
-      - ./packages:/app/packages:ro
+      - ./packages:/app/packages
+      - /app/packages/shared/dist
       - ./services/user-service:/app/services/user-service
       - /app/services/user-service/node_modules
     depends_on:
@@ -167,11 +176,18 @@ services:
       - REDIS_PORT=6379
       - REDIS_PASSWORD=${REDIS_PASSWORD:-redis_secret}
       - AUTH_SERVICE_URL=${AUTH_SERVICE_URL}
+      - CATEGORY_SERVICE_URL=${CATEGORY_SERVICE_URL}
+      - JWT_ACCESS_SECRET=${JWT_ACCESS_SECRET}
+      - JWT_REFRESH_SECRET=${JWT_REFRESH_SECRET}
+      - JWT_ACCESS_EXPIRATION=${JWT_ACCESS_EXPIRATION:-15m}
+      - JWT_REFRESH_EXPIRATION=${JWT_REFRESH_EXPIRATION:-7d}
       - LOG_LEVEL=${LOG_LEVEL:-info}
     volumes:
-      - ./packages:/app/packages:ro
+      - ./packages:/app/packages
+      - /app/packages/shared/dist
       - ./services/book-service:/app/services/book-service
       - /app/services/book-service/node_modules
+      - book_uploads:/app/uploads
     depends_on:
       postgres:
         condition: service_healthy
@@ -201,9 +217,14 @@ services:
       - REDIS_PORT=6379
       - REDIS_PASSWORD=${REDIS_PASSWORD:-redis_secret}
       - AUTH_SERVICE_URL=${AUTH_SERVICE_URL}
+      - JWT_ACCESS_SECRET=${JWT_ACCESS_SECRET}
+      - JWT_REFRESH_SECRET=${JWT_REFRESH_SECRET}
+      - JWT_ACCESS_EXPIRATION=${JWT_ACCESS_EXPIRATION:-15m}
+      - JWT_REFRESH_EXPIRATION=${JWT_REFRESH_EXPIRATION:-7d}
       - LOG_LEVEL=${LOG_LEVEL:-info}
     volumes:
-      - ./packages:/app/packages:ro
+      - ./packages:/app/packages
+      - /app/packages/shared/dist
       - ./services/category-service:/app/services/category-service
       - /app/services/category-service/node_modules
     depends_on:
@@ -235,9 +256,14 @@ services:
       - REDIS_PORT=6379
       - REDIS_PASSWORD=${REDIS_PASSWORD:-redis_secret}
       - AUTH_SERVICE_URL=${AUTH_SERVICE_URL}
+      - JWT_ACCESS_SECRET=${JWT_ACCESS_SECRET}
+      - JWT_REFRESH_SECRET=${JWT_REFRESH_SECRET}
+      - JWT_ACCESS_EXPIRATION=${JWT_ACCESS_EXPIRATION:-15m}
+      - JWT_REFRESH_EXPIRATION=${JWT_REFRESH_EXPIRATION:-7d}
       - LOG_LEVEL=${LOG_LEVEL:-info}
     volumes:
-      - ./packages:/app/packages:ro
+      - ./packages:/app/packages
+      - /app/packages/shared/dist
       - ./services/cart-service:/app/services/cart-service
       - /app/services/cart-service/node_modules
     depends_on:
@@ -270,9 +296,14 @@ services:
       - REDIS_PASSWORD=${REDIS_PASSWORD:-redis_secret}
       - AUTH_SERVICE_URL=${AUTH_SERVICE_URL}
       - NOTIFICATION_SERVICE_URL=${NOTIFICATION_SERVICE_URL}
+      - JWT_ACCESS_SECRET=${JWT_ACCESS_SECRET}
+      - JWT_REFRESH_SECRET=${JWT_REFRESH_SECRET}
+      - JWT_ACCESS_EXPIRATION=${JWT_ACCESS_EXPIRATION:-15m}
+      - JWT_REFRESH_EXPIRATION=${JWT_REFRESH_EXPIRATION:-7d}
       - LOG_LEVEL=${LOG_LEVEL:-info}
     volumes:
-      - ./packages:/app/packages:ro
+      - ./packages:/app/packages
+      - /app/packages/shared/dist
       - ./services/order-service:/app/services/order-service
       - /app/services/order-service/node_modules
     depends_on:
@@ -304,9 +335,14 @@ services:
       - REDIS_PORT=6379
       - REDIS_PASSWORD=${REDIS_PASSWORD:-redis_secret}
       - AUTH_SERVICE_URL=${AUTH_SERVICE_URL}
+      - JWT_ACCESS_SECRET=${JWT_ACCESS_SECRET}
+      - JWT_REFRESH_SECRET=${JWT_REFRESH_SECRET}
+      - JWT_ACCESS_EXPIRATION=${JWT_ACCESS_EXPIRATION:-15m}
+      - JWT_REFRESH_EXPIRATION=${JWT_REFRESH_EXPIRATION:-7d}
       - LOG_LEVEL=${LOG_LEVEL:-info}
     volumes:
-      - ./packages:/app/packages:ro
+      - ./packages:/app/packages
+      - /app/packages/shared/dist
       - ./services/payment-service:/app/services/payment-service
       - /app/services/payment-service/node_modules
     depends_on:
@@ -338,9 +374,14 @@ services:
       - REDIS_PORT=6379
       - REDIS_PASSWORD=${REDIS_PASSWORD:-redis_secret}
       - AUTH_SERVICE_URL=${AUTH_SERVICE_URL}
+      - JWT_ACCESS_SECRET=${JWT_ACCESS_SECRET}
+      - JWT_REFRESH_SECRET=${JWT_REFRESH_SECRET}
+      - JWT_ACCESS_EXPIRATION=${JWT_ACCESS_EXPIRATION:-15m}
+      - JWT_REFRESH_EXPIRATION=${JWT_REFRESH_EXPIRATION:-7d}
       - LOG_LEVEL=${LOG_LEVEL:-info}
     volumes:
-      - ./packages:/app/packages:ro
+      - ./packages:/app/packages
+      - /app/packages/shared/dist
       - ./services/review-service:/app/services/review-service
       - /app/services/review-service/node_modules
     depends_on:
@@ -372,6 +413,10 @@ services:
       - REDIS_PORT=6379
       - REDIS_PASSWORD=${REDIS_PASSWORD:-redis_secret}
       - AUTH_SERVICE_URL=${AUTH_SERVICE_URL}
+      - JWT_ACCESS_SECRET=${JWT_ACCESS_SECRET}
+      - JWT_REFRESH_SECRET=${JWT_REFRESH_SECRET}
+      - JWT_ACCESS_EXPIRATION=${JWT_ACCESS_EXPIRATION:-15m}
+      - JWT_REFRESH_EXPIRATION=${JWT_REFRESH_EXPIRATION:-7d}
       - SMTP_HOST=${SMTP_HOST}
       - SMTP_PORT=${SMTP_PORT}
       - SMTP_USER=${SMTP_USER}
@@ -379,7 +424,8 @@ services:
       - SMTP_FROM=${SMTP_FROM}
       - LOG_LEVEL=${LOG_LEVEL:-info}
     volumes:
-      - ./packages:/app/packages:ro
+      - ./packages:/app/packages
+      - /app/packages/shared/dist
       - ./services/notification-service:/app/services/notification-service
       - /app/services/notification-service/node_modules
     depends_on:
@@ -395,6 +441,7 @@ services:
 volumes:
   postgres_data:
   redis_data:
+  book_uploads:
 
 networks:
   boiferi-network:
